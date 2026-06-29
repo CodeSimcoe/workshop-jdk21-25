@@ -1,6 +1,6 @@
 = Workshop Du JDK 21 au JDK 25
 
-https://github.com/CodeSimcoe/workshop-jdk21-25
+https://codesimcoe.github.io/workshop-jdk21-25/
 
 == Requis
 
