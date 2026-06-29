@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<meta name="author" content="Par Clément de Tastes et J.M. Doudoux">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<title>Du JDK 21 au JDK 25</title>
+<link rel="stylesheet" href="./styles/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<script src="script/clipboard.min.js"></script>
+
+<style>
+    .listingblock {
+        position: static;
+    }
+
+    .listingblock > .content {
+        position: relative;
+    }
+
+    /* Masque le badge langage natif Asciidoctor */
+    .listingblock code[data-lang]::before {
+        display: none !important;
+    }
+
+    .listingblock .clipboard {
+        position: absolute;
+        top: .65rem;
+        right: .75rem;
+        z-index: 20;
+
+        border: 1px solid #d5deea;
+        border-radius: .45rem;
+        padding: .35rem .55rem;
+
+        background: #ffffff;
+        color: #48627f;
+
+        font-size: .72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+
+        cursor: pointer;
+
+        transition:
+                background-color .15s ease,
+                border-color .15s ease,
+                color .15s ease;
+
+        min-width: 5rem;
+        text-align: center;
+
+        position: absolute;
+        overflow: hidden;
+    }
+
+    .listingblock .clipboard:hover {
+        background: #f3f7fb;
+    }
+
+    .listingblock .clipboard:active {
+        background: #e8f0fa;
+    }
+
+    /* Label initial (langue ou "Code") */
+    .listingblock .clipboard .label {
+        opacity: 1;
+        transition: opacity .15s ease;
+    }
+
+    /* Texte overlay (Copier / Copié) */
+    .listingblock .clipboard::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        color: #48627f;
+        opacity: 0;
+        transition: opacity .15s ease;
+    }
+
+    /* Hover : on remplace le texte */
+    .listingblock:hover .clipboard:not(.copied)::before {
+        content: "⧉ Copier";
+        opacity: 1;
+    }
+
+    .listingblock:hover .clipboard:not(.copied) .label {
+        opacity: 0;
+    }
+
+    /* État copié */
+    .listingblock .clipboard.copied {
+        border-color: #99f6e4;
+        background: #ecfdf5;
+    }
+
+    .listingblock .clipboard.copied::before {
+        content: "✓ Copié";
+        color: #0f766e;
+        opacity: 1;
+    }
+
+    .listingblock .clipboard.copied .label {
+        opacity: 0;
+    }
+</style>
+
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+
+        document.querySelectorAll('.listingblock').forEach(function (block) {
+
+            const pre = block.querySelector('pre');
+            if (!pre) return;
+
+            if (block.querySelector('.clipboard')) return;
+
+            const code = block.querySelector('code[data-lang]');
+            const lang = code?.dataset.lang?.toUpperCase();
+
+            if (!lang || lang === 'plain') {
+                return;
+            }
+
+            const button = document.createElement('button');
+            button.className = 'clipboard';
+            button.type = 'button';
+
+            button.innerHTML = `<span class="label">${lang || 'Code'}</span>`;
+
+            const content = block.querySelector('.content');
+            (content || block).appendChild(button);
+        });
+
+        const clipboard = new ClipboardJS('.clipboard', {
+            target: function (button) {
+                const block = button.closest('.listingblock');
+                return block.querySelector('pre code') || block.querySelector('pre');
+            }
+        });
+
+        clipboard.on('success', function (e) {
+            e.clearSelection();
+
+            e.trigger.classList.add('copied');
+
+            setTimeout(function () {
+                e.trigger.classList.remove('copied');
+            }, 1600);
+        });
+
+        clipboard.on('error', function (e) {
+            console.error('Erreur de copie :', e);
+        });
+    });
+</script>
+</head>
+<body id="introduction" class="book toc2 toc-left">
+<div id="header">
+<h1>Du JDK 21 au JDK 25</h1>
+<div class="details">
+<span id="author" class="author">Par Clément de Tastes et J.M. Doudoux</span><br>
+<span id="revnumber">version 2026.1,</span>
+<span id="revdate">2026-06-29</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table des matières</div>
+<p><span class="toc-root"><a href="index.html">Du JDK 21 au JDK 25</a></span></p><ul class="sectlevel1">
+<li><a href="introduction.html"><span class="toc-current">1. Introduction</span></a>
+<ul class="sectlevel2">
+<li><a href="introduction.html#_à_propos_de_ce_workshop">1.1. À propos de ce workshop</a>
+</li>
+<li><a href="introduction.html#_les_objectifs">1.2. Les objectifs</a>
+</li>
+<li><a href="introduction.html#_le_public_cible">1.3. Le public cible</a>
+</li>
+<li><a href="introduction.html#_la_signalétique">1.4. La signalétique</a>
+</li>
+<li><a href="introduction.html#_la_licence_dutilisation">1.5. La licence d&#8217;utilisation</a>
+</li>
+</ul>
+</li>
+<li><a href="requis.html">2. Les requis</a>
+</li>
+<li><a href="deroulement.html">3. Le déroulement du workshop</a>
+</li>
+<li><a href="partie1.html">4. Partie 1 : les évolutions dans la syntaxe</a>
+</li>
+<li><a href="partie2.html">5. Partie 2 : les évolutions dans les API</a>
+</li>
+<li><a href="partie3.html">6. Partie 3 : l&#8217;outillage du JDK</a>
+</li>
+<li><a href="conclusion.html">7. Conclusion</a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect1">
+<h2 id="introduction"><a class="anchor" href="#introduction"></a>1. Introduction</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Bienvenue dans ce workshop intitulé &laquo; Du JDK 21 au JDK 25 &raquo;.</p>
+</div>
+<div class="sect2">
+<h3 id="_à_propos_de_ce_workshop"><a class="anchor" href="#_à_propos_de_ce_workshop"></a>1.1. À propos de ce workshop</h3>
+<div class="paragraph lead">
+<p>Ce workshop ou "hands-on lab" concerne l&#8217;utilisation de Java SE entre les deux dernières releases LTS, 21 et 25.</p>
+</div>
+<div class="paragraph">
+<p>Son but est de vous fournir une introduction pratique aux évolutions de Java.</p>
+</div>
+<div class="paragraph">
+<p>Les auteurs de ce workshop sont :</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="title">Clément de Tastes</div>
+<div class="paragraph">
+<p>Passionné par le développement logiciel depuis l&#8217;obtention de sa première calculatrice programmable, Clément se forge une solide expérience de tech lead et d&#8217;architecte dans la conception de systèmes de combats embarqués.</p>
+</div>
+<div class="paragraph">
+<p>Adepte du clean code, de "developer joy" et d&#8217;architectures bien pensées, il aime intervenir aussi bien sur les sujets de conception que de dev front ou back.</p>
+</div>
+<div class="paragraph">
+<p>Il a récemment co-fondé un meetup de type "JUG" sur l&#8217;aire toulonnaise : "Toulon Dev".</p>
+</div>
+</div>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="title">J.M. Doudoux</div>
+<div class="paragraph">
+<p>Passionné par le développement de logiciels depuis ses débuts, adolescent avec un Commodore 64, et par la veille technologique, Jean-Michel possède une longue expérience, en SSII/ESN et personnelle, dans l&#8217;écriture d&#8217;applications avec différents langages.</p>
+</div>
+<div class="paragraph">
+<p>Il utilise Java depuis sa version 1.0 et aime partager sa passion pour cette plateforme et son écosystème notamment en se consacrant, depuis plus d&#8217;une vingtaine d&#8217;années, à la rédaction d&#8217;un tutoriel intitulé "Développons en Java", diffusé sous licence GNU FDL.
+Ce travail et son implication dans la communauté lui a permis d&#8217;être nommé Java Champion.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_les_objectifs"><a class="anchor" href="#_les_objectifs"></a>1.2. Les objectifs</h3>
+<div class="paragraph">
+<p>Les objectifs de ce workshop sont :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Connaitre les récentes évolutions syntaxiques, dans les API et dans l&#8217;outillage</p>
+</li>
+<li>
+<p>Découvrir les fonctionnalités en preview et les API en incubation</p>
+</li>
+<li>
+<p>Par la pratique dans des labs guidés</p>
+</li>
+<li>
+<p>Afin d&#8217;enrichir ses connaissances de la plateforme Java</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_le_public_cible"><a class="anchor" href="#_le_public_cible"></a>1.3. Le public cible</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Développeurs</p>
+</li>
+<li>
+<p>Tech lead</p>
+</li>
+<li>
+<p>Architectes</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Une connaissance en programmation avec Java 21 est requise.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_la_signalétique"><a class="anchor" href="#_la_signalétique"></a>1.4. La signalétique</h3>
+<div class="paragraph">
+<p>Ce workshop utilise la signalétique suivante :</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Une note
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Une astuce
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+Un avertissement
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+Une note importante
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock caution">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-caution" title="Caution"></i>
+</td>
+<td class="content">
+Un danger
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_la_licence_dutilisation"><a class="anchor" href="#_la_licence_dutilisation"></a>1.5. La licence d&#8217;utilisation</h3>
+<div class="paragraph">
+<p>Ce workshop est diffusé sous la Licence Creative Commons BY-NC-ND 4.0 DEED.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr"><img src="images/by-nc-nd.png" alt="by nc nd"></a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p>↑ : <a href="index.html">Du JDK 21 au JDK 25</a> | : <a href="requis.html">Les requis</a> →</p>
+</div>
+</div>
+<div id="footer">
+    <p class="footer-text" >
+        © 2026 Clément de Tastes et J.M. Doudoux | Licence Creative Commons BY-NC-ND 4.0 DEED
+        <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr" target="_blank">
+            <img src="images/by-nc-nd.png" width="100" alt="CC BY NC ND">
+        </a>
+    </p>
+</div>
+</body>
+</html>

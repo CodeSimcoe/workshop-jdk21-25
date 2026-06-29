@@ -1,0 +1,678 @@
+:root {
+  --font-sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --page-bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-soft: #f6f8fc;
+  --text: #111827;
+  --muted: #53627a;
+  --heading: #334155;
+  --border: #d7e0ec;
+  --border-strong: #b8c7dc;
+
+  --primary: #2563eb;
+  --primary-soft: #eff6ff;
+  --code-bg: #ffffff;
+  --code-bg-soft: #f8fafc;
+  --code-border: #c9d6e8;
+  --code-text: #111827;
+  --code-muted: #64748b;
+
+  --note: #2563eb;
+  --tip: #16a34a;
+  --warning: #f59e0b;
+  --important: #7c3aed;
+  --caution: #e11d48;
+
+  --content-width: 76rem;
+  --toc-width: 19rem;
+  --radius: 10px;
+  --shadow: 0 10px 25px rgba(15, 23, 42, .06);
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Layout */
+#header, #content, #footnotes, #footer {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+#content { padding-block: 1.5rem 3rem; }
+#header { padding-top: 2rem; }
+#footer {
+  margin-top: 3rem;
+  padding-block: 1.25rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+#footer .footer-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  margin: 0;
+}
+
+#footer .footer-text a,
+#footer .footer-text img {
+  display: inline-block;
+}
+
+#footer .footer-text img {
+  vertical-align: middle;
+}
+
+body.toc2 { padding-left: var(--toc-width); }
+body.toc2 #header,
+body.toc2 #content,
+body.toc2 #footnotes,
+body.toc2 #footer { max-width: min(var(--content-width), calc(100vw - var(--toc-width))); }
+
+#toc.toc2 {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--toc-width);
+  overflow: auto;
+  padding: 1.25rem;
+  background: #0f172a;
+  color: #cbd5e1;
+  border-right: 1px solid rgba(255,255,255,.08);
+}
+#toc.toc2 #toctitle {
+  color: #ffffff;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+#toc ul { list-style: none; padding-left: 0; margin-left: 0; }
+#toc li { margin: .25rem 0; line-height: 1.35; }
+#toc a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-block;
+  padding: .2rem 0;
+}
+#toc a:hover { color: #ffffff; }
+#toc ul ul { padding-left: 1rem; color: #94a3b8; }
+
+/* Typography */
+a { color: var(--primary); text-decoration-thickness: .08em; text-underline-offset: .18em; }
+a:hover { color: #1d4ed8; }
+p { margin: 0 0 1rem; }
+ul, ol, dl { margin-top: 0; margin-bottom: 1rem; }
+li + li { margin-top: .2rem; }
+li > p {
+  margin: .1rem;
+}
+
+h1, h2, h3, #toctitle, .sidebarblock > .content > .title, h4, h5, h6 {
+  color: var(--heading);
+  font-weight: 750;
+  line-height: 1.18;
+  letter-spacing: .06em;
+  margin: 2.85rem 0 1rem;
+}
+#header > h1:first-child {
+  margin-top: .5rem;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  color: #0f172a;
+}
+h2 { font-size: clamp(1.55rem, 2.5vw, 2.1rem); border-top: 1px solid var(--border); padding-top: 1.6rem; }
+h3 { font-size: 1.35rem; }
+h4 { font-size: 1.1rem; }
+h5 { font-size: 1.05rem; }
+h6 { font-size: 1rem; }
+.subheader, .paragraph > .title, .listingblock > .title, .literalblock > .title,
+.exampleblock > .title, .imageblock > .title, table.tableblock > .title {
+  color: #415a7a;
+  font-weight: 700;
+  font-style: normal;
+  margin-bottom: .6rem;
+}
+
+#header .details {
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: .7rem 0;
+  margin-top: 1rem;
+}
+
+/* Cards / generic Asciidoctor blocks */
+.sect1, .openblock, .paragraph, .ulist, .olist, .dlist, .imageblock, .audioblock, .videoblock,
+.exampleblock, .sidebarblock, .listingblock, .literalblock, .stemblock, .quoteblock, .verseblock,
+.admonitionblock, details, table.tableblock {
+  margin-bottom: 1.35rem;
+}
+
+.exampleblock > .content, .sidebarblock, details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+.sidebarblock { background: linear-gradient(135deg, #ffffff, #f8fbff); }
+.sidebarblock > .content > .title { margin-top: 0; color: #1e40af; }
+
+/* Inline code */
+:not(pre):not([class^="L"]) > code,
+p code, li code, td code, th code {
+  font-family: var(--font-mono) !important;
+  font-size: .92em;
+  color: #111827 !important;
+  background: #eef5ff !important;
+  border: 1px solid #cfe0f7 !important;
+  border-radius: 6px;
+  padding: .1rem .32rem;
+}
+
+/* -------------------------------------------------------------------------
+   LIGHT CODE BLOCK RESET
+   Keep this section late in the file. It intentionally uses !important to
+   beat dark Highlight.js / Rouge / Pygments styles injected by Asciidoctor.
+   ------------------------------------------------------------------------- */
+
+.listingblock,
+.literalblock,
+.listingblock > .content,
+.literalblock > .content,
+.exampleblock .listingblock,
+.admonitionblock .listingblock {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.listingblock > .content,
+.literalblock > .content {
+  position: relative;
+}
+
+.listingblock pre,
+.literalblock pre,
+.listingblock > .content > pre,
+.literalblock > .content > pre,
+.listingblock pre.highlight,
+.literalblock pre.highlight,
+.listingblock pre.rouge,
+.literalblock pre.rouge,
+.listingblock pre.highlightjs,
+.literalblock pre.highlightjs,
+pre.highlight,
+pre.rouge,
+pre.highlightjs,
+pre.prettyprint,
+pre.pygments,
+.highlight pre,
+.rouge pre,
+.highlightjs pre,
+.prettyprint pre,
+.pygments pre,
+.hljs,
+.highlight,
+.rouge,
+.highlightjs,
+.prettyprint,
+.pygments {
+  display: block !important;
+  margin: 0 0 1.25rem !important;
+  padding: 1.35rem 1.45rem !important;
+  overflow-x: auto !important;
+  white-space: pre !important;
+  background: var(--code-bg) !important;
+  background-color: var(--code-bg) !important;
+  background-image: none !important;
+  color: var(--code-text) !important;
+  border: 1px solid var(--code-border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow) !important;
+  text-shadow: none !important;
+  line-height: 1.65 !important;
+  font-family: var(--font-mono) !important;
+  font-size: .94rem !important;
+}
+
+.listingblock pre > code,
+.literalblock pre > code,
+pre.highlight > code,
+pre.rouge > code,
+pre.highlightjs > code,
+pre.prettyprint > code,
+pre.pygments > code,
+.highlight pre > code,
+.rouge pre > code,
+.hljs code,
+pre code {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--code-text) !important;
+  font-family: var(--font-mono) !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  text-shadow: none !important;
+}
+
+/* Make every token readable on a light background. */
+.listingblock pre *,
+.literalblock pre *,
+.highlight *,
+.rouge *,
+.hljs *,
+.prettyprint *,
+.pygments *,
+pre code * {
+  background: transparent !important;
+  background-color: transparent !important;
+  text-shadow: none !important;
+}
+
+/* Sensible light syntax colors for common engines. */
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in,
+.k, .kc, .kd, .kn, .kp, .kr, .kt,
+.keyword, .class, .interface { color: #005cc5 !important; font-weight: 600 !important; }
+.hljs-string, .s, .s1, .s2, .sb, .sc, .sd, .se, .sh, .si, .sx,
+.string { color: #d73a49 !important; }
+.hljs-comment, .c, .c1, .cm, .cp, .cs,
+.comment { color: #6a737d !important; font-style: italic !important; }
+.hljs-number, .m, .mi, .mf, .mh, .mo,
+.number { color: #0969da !important; }
+.hljs-title, .nf, .na, .nx, .function, .method { color: #6f42c1 !important; }
+.hljs-type, .nc, .nn, .nt, .tag { color: #22863a !important; }
+.hljs-variable, .nv, .vc, .vg, .vi { color: #e36209 !important; }
+.hljs-literal, .no, .bp { color: #0550ae !important; }
+.hljs-meta, .nl, .nd, .ne { color: #6f42c1 !important; }
+.hljs-deletion { color: #b31d28 !important; background: #ffeef0 !important; }
+.hljs-addition { color: #22863a !important; background: #f0fff4 !important; }
+
+/* Line numbers and callouts. */
+table.linenotable,
+table.linenotable tbody,
+table.linenotable tr,
+table.linenotable td {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+table.linenotable td.linenos,
+pre.pygments .linenos,
+.rouge-gutter,
+.lineno,
+.linenos {
+  color: #94a3b8 !important;
+  background: transparent !important;
+  border-right: 1px solid #e2e8f0 !important;
+  padding-right: .75rem !important;
+  user-select: none;
+}
+.conum[data-value] {
+  display: inline-block;
+  width: 1.55em;
+  height: 1.55em;
+  line-height: 1.55em;
+  border-radius: 999px;
+  text-align: center;
+  color: #ffffff !important;
+  background: #334155 !important;
+  font-family: var(--font-sans) !important;
+  font-size: .78em;
+  font-weight: 800;
+}
+.conum[data-value]::after { content: attr(data-value); }
+.conum[data-value] + b { display: none; }
+
+/* Language badge. */
+.listingblock code[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: .8rem;
+  right: .9rem;
+  display: block !important;
+  color: #475569 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #dbe5f2;
+  border-radius: 999px;
+  padding: .16rem .48rem;
+  font-family: var(--font-sans) !important;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* Terminal/bash blocks are also light. */
+.listingblock.terminal pre,
+.listingblock.shell pre,
+.literalblock.output pre,
+pre[data-lang="bash"],
+pre[data-lang="shell"],
+code[data-lang="bash"],
+code[data-lang="shell"] {
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
+  border-color: var(--code-border) !important;
+}
+.listingblock.terminal pre .command::before {
+  content: attr(data-prompt);
+  color: #64748b !important;
+  padding-right: .5em;
+}
+.listingblock.terminal pre .command:not([data-prompt])::before { content: "$"; }
+
+/* Tables */
+table { border-collapse: collapse; border-spacing: 0; }
+table.tableblock {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+table.tableblock th,
+table.tableblock td { padding: .75rem .9rem; border: 1px solid #e5edf7; vertical-align: top; }
+table.tableblock thead th { background: #f1f5f9; color: #334155; font-weight: 800; }
+table.tableblock tbody tr:nth-child(even) { background: #fbfdff; }
+
+/* Admonitions with built-in visible icons, no FontAwesome dependency. */
+/* Admonitions Asciidoctor: HTML généré avec <i class="fa icon-note" title="Note"></i> */
+
+.admonitionblock {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin: 1.5rem 0;
+}
+
+.admonitionblock > table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.admonitionblock > table tr,
+.admonitionblock > table td {
+  border: 0;
+  background: transparent;
+}
+
+.admonitionblock td.icon {
+  width: 4.7rem;
+  padding: 1.1rem .7rem 1.1rem 1.1rem;
+  text-align: center;
+  vertical-align: top;
+}
+
+.admonitionblock td.content {
+  padding: 1rem 1.25rem 1rem .35rem;
+  color: var(--text);
+  border-left: 0 !important;
+}
+
+.admonitionblock td.icon .fa {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 999px;
+
+  color: #fff !important;
+  font-size: 0 !important;
+  font-style: normal !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: 900;
+  line-height: 1;
+
+  text-shadow: none !important;
+}
+
+.admonitionblock td.icon .fa::before {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* NOTE */
+.admonitionblock:has(.icon-note) {
+  border-color: #93c5fd;
+  background: linear-gradient(135deg, #ffffff, #eff6ff);
+}
+
+.admonitionblock td.icon .icon-note {
+  background: var(--note);
+}
+
+.admonitionblock td.icon .icon-note::before {
+  content: "i";
+}
+
+/* TIP */
+.admonitionblock:has(.icon-tip) {
+  border-color: #86efac;
+  background: linear-gradient(135deg, #ffffff, #f0fdf4);
+}
+
+.admonitionblock td.icon .icon-tip {
+  background: var(--tip);
+}
+
+.admonitionblock td.icon .icon-tip::before {
+  content: "\f0eb";
+  font-family: FontAwesome;
+  font-size: 1.2rem;
+}
+
+/* WARNING */
+.admonitionblock:has(.icon-warning) {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, #ffffff, #fffbeb);
+}
+
+.admonitionblock td.icon .icon-warning {
+  background: var(--warning);
+}
+
+.admonitionblock td.icon .icon-warning::before {
+  content: "!";
+}
+
+/* IMPORTANT */
+.admonitionblock:has(.icon-important) {
+  border-color: #c4b5fd;
+  background: linear-gradient(135deg, #ffffff, #f5f3ff);
+}
+
+.admonitionblock td.icon .icon-important {
+  background: var(--important);
+}
+
+.admonitionblock td.icon .icon-important::before {
+  content: "★";
+  font-size: 1.1rem;
+}
+
+/* CAUTION */
+.admonitionblock:has(.icon-caution) {
+  border-color: #fda4af;
+  background: linear-gradient(135deg, #ffffff, #fff1f2);
+}
+
+.admonitionblock td.icon .icon-caution {
+  background: var(--caution);
+}
+
+.admonitionblock td.icon .icon-caution::before {
+  content: "!";
+}
+
+/* Libellé NOTE / TIP / WARNING dans le contenu */
+.admonitionblock td.content::before {
+  display: block;
+  margin-bottom: .25rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.admonitionblock:has(.icon-note) td.content::before {
+  content: "NOTE";
+  color: var(--note);
+}
+
+.admonitionblock:has(.icon-tip) td.content::before {
+  content: "ASTUCE";
+  color: var(--tip);
+}
+
+.admonitionblock:has(.icon-warning) td.content::before {
+  content: "AVERTISSEMENT";
+  color: #d97706;
+}
+
+.admonitionblock:has(.icon-important) td.content::before {
+  content: "IMPORTANT";
+  color: var(--important);
+}
+
+.admonitionblock:has(.icon-caution) td.content::before {
+  content: "ATTENTION";
+  color: var(--caution);
+}
+
+.admonitionblock td.content > :last-child,
+.admonitionblock td.content > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* Quotes */
+.quoteblock {
+  border-left: 4px solid var(--primary);
+  padding: .3rem 0 .3rem 1.2rem;
+  color: #334155;
+}
+.quoteblock blockquote { margin: 0; border: 0; padding: 0; }
+.quoteblock blockquote::before { display: none; }
+.quoteblock .attribution { color: var(--muted); font-style: italic; margin-top: .6rem; }
+
+/* Images */
+img, svg, object, embed { max-width: 100%; height: auto; }
+.imageblock img {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* Multipage nav/footer helpers */
+.nav-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Print */
+@page { margin: 1.3cm 1cm; }
+@media print {
+  body { background: #fff; }
+  body.toc2 { padding-left: 0; }
+  #toc.toc2 { position: static; width: auto; background: #fff; color: #111827; border: 0; }
+  #header, #content, #footnotes, #footer { max-width: none; padding-inline: 0; }
+  a { color: inherit; }
+  pre, blockquote, tr, img, .admonitionblock, .exampleblock, .sidebarblock { break-inside: avoid; page-break-inside: avoid; }
+  .listingblock pre, .literalblock pre, pre, code { white-space: pre-wrap !important; }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  body.toc2 { padding-left: 0; }
+  #toc.toc2 {
+    position: static;
+    width: auto;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  body.toc2 #header,
+  body.toc2 #content,
+  body.toc2 #footnotes,
+  body.toc2 #footer { max-width: var(--content-width); }
+  #header, #content, #footnotes, #footer { padding-inline: 1rem; }
+}
+
+@media (max-width: 640px) {
+  html { font-size: 15px; }
+  .admonitionblock > table,
+  .admonitionblock > table > tbody,
+  .admonitionblock > table > tbody > tr,
+  .admonitionblock > table > tbody > tr > td { display: block; width: 100%; }
+  .admonitionblock td.icon { text-align: left; padding-bottom: 0; }
+  .admonitionblock td.content { padding: .5rem 1rem 1rem; }
+  .nav-footer { flex-direction: column; }
+}
+
+/* Remove code-block styling from line-number column */
+.listingblock td.linenos pre,
+.listingblock .lineno {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 1.35rem .75rem 1.35rem 0 !important;
+  margin: 0 !important;
+}
+
+/* Remove the separator completely */
+.listingblock td.linenos {
+  border-right: none !important;
+}
+
+/* Keep line numbers subtle and aligned */
+.listingblock td.linenos pre {
+  color: #94a3b8 !important;
+}
+
+.listingblock table.linenotable {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.listingblock table.linenotable td.code pre,
+.listingblock table.linenotable td.linenos pre {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  margin: 0 !important;
+}

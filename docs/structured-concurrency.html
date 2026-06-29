@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Lab : la Structured Concurrency</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
+<link rel="stylesheet" href="./asciidoctor.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="./rouge-github.css">
+<style>.toc-current{font-weight: bold;} .toc-root{font-family: "Open Sans","DejaVu Sans",sans-serif;
+                       font-size: 0.9em;} #content{display: flex; flex-direction: column; flex: 1 1 auto;}
+             .nav-footer{text-align: center; margin-top: auto;}
+             .nav-footer > p > a {white-space: nowrap;}</style>
+</head>
+<body id="structured-concurrency" class="book toc2 toc-left">
+<div id="header">
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<p><span class="toc-root"><a href="lab-structured-concurrency.html">Lab : la Structured Concurrency</a></span></p><ul class="sectlevel3">
+<li><a href="lab-structured-concurrency.html#structured-concurrency"><span class="toc-current">1. Lab : la Structured Concurrency</span></a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect3">
+<h4 id="structured-concurrency"><a class="anchor" href="#structured-concurrency"></a>1. Lab : la Structured Concurrency</h4>
+<div class="paragraph">
+<p>Écrire du code multi-threadé est souvent une tâche délicate.
+La JEP 505 : Structured Concurrency propose un modèle de programmation visant à en simplifier l&#8217;écriture en traitant comme une seule unité de travail un certain nombre de sous-tâches, améliorant ainsi la gestion des erreurs, l&#8217;annulation ainsi que la fiabilité et l&#8217;observabilité.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première incubation en Java 19 <a href="https://openjdk.org/jeps/428">JEP 428</a><br>
+Seconde incubation en Java 20 <a href="https://openjdk.org/jeps/437">JEP 437</a><br>
+Première preview en Java 21 <a href="https://openjdk.org/jeps/453">JEP 453</a><br>
+Seconde preview en Java 22 <a href="https://openjdk.org/jeps/462">JEP 462</a><br>
+Troisième preview en Java 23 <a href="https://openjdk.org/jeps/480">JEP 480</a><br>
+Quatrième preview en Java 24 <a href="https://openjdk.org/jeps/499">JEP 499</a><br></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/505">505: Structured Concurrency (Fifth Preview)</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+{preview}
+</td>
+</tr>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_le_fonctionnement_général"><a class="anchor" href="#_le_fonctionnement_général"></a>1.1. Le fonctionnement général</h5>
+<div class="paragraph">
+<p>La classe principale de l&#8217;API Structured Concurrency est la classe <code>java.util.concurrent.StructuredTaskScope</code>.</p>
+</div>
+<div class="paragraph">
+<p>Sa mise en œuvre implique les étapes suivantes :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Création d&#8217;une instance dans un <code>try</code>-with-resources (<code>StructuredTaskScope</code> implémente <code>AutoCloseable</code>) via les différentes surcharges de la fabrique <code>StructuredTaskScope::open</code></p>
+</li>
+<li>
+<p>Définition des sous-tâches sous forme d&#8217;instances de <code>Runnable</code> ou <code>Callable&lt;T&gt;</code></p>
+</li>
+<li>
+<p>Invocation de la méthode <code>fork()</code> pour chaque sous-tâche à exécuter</p>
+</li>
+<li>
+<p>Appel à la méthode <code>join()</code> de <code>StructuredTaskScope</code> pour attendre la fin de l&#8217;exécution</p>
+</li>
+<li>
+<p>Exploitation des résultats sous forme d&#8217;instances de type <code>StructuredTaskScope.Subtask&lt;T&gt;</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><code>StructuredTaskScope</code> est paramétrée par deux types génériques <code>T</code> et <code>R</code> :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>T</code> est le type de résultat des sous-tâches</p>
+</li>
+<li>
+<p><code>R</code> est le type de résultat du scope</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Une sous-tâche <code>Subtask</code> est une interface qui possède 3 méthodes :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>state()</code> renvoie l&#8217;état d&#8217;exécution (<code>UNAVAILABLE</code>, <code>SUCCESS</code> ou bien <code>FAILED</code>)</p>
+</li>
+<li>
+<p><code>get()</code> renvoie la valeur retournée par le <code>Callable</code> passé dans la méthode <code>fork()</code> pour créer la sous-tâche, si la tâche est dans l&#8217;état <code>SUCCESS</code> (ou <code>null</code> si un <code>Runnable</code> a été fourni)</p>
+</li>
+<li>
+<p><code>exception()</code> renvoie un <code>Throwable</code> si l&#8217;exécution de la sous-tâche a échouée</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Les sous-tâches sont exécutées par défaut dans des threads virtuels
+</td>
+</tr>
+</table>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Dans le package <code>fr.sciam.workshop.javase.structuredconcurrency</code>, consulter l&#8217;interface <code>ServiceMeteo</code>.</p>
+</div>
+<div class="paragraph">
+<p>Dans la classe <code>MainStructuredConcurrency</code>, compléter la méthode <code>creerBulletinMeteo()</code> afin de réaliser les actions suivantes :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Utiliser une instance de <code>StructuredTaskScope</code> obtenue via la fabrique sans paramètre <code>StructuredTaskScope.open()</code> pour créer des sous-tâches afin de récupérer les températures de plusieurs <code>Ville</code> via l&#8217;instance <code>serviceMeteoPrincipal</code> de type <code>ServiceMeteo</code></p>
+</li>
+<li>
+<p>Exploiter les résultats des sous-tâches pour construire un appel à <code>ServiceMeteo::afficherBulletin</code></p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kt">void</span> <span class="nf">creerBulletinMeteo</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">InterruptedException</span> <span class="o">{</span>
+
+    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="o">?&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">())</span> <span class="o">{</span>
+
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">nice</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">NICE</span><span class="o">));</span>
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">paris</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">PARIS</span><span class="o">));</span>
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">pontAMousson</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">PONT_A_MOUSSON</span><span class="o">));</span>
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">toulon</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">TOULON</span><span class="o">));</span>
+
+      <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+
+      <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">afficherBulletin</span><span class="o">(</span>
+        <span class="nc">Map</span><span class="o">.</span><span class="na">of</span><span class="o">(</span>
+          <span class="nc">Villes</span><span class="o">.</span><span class="na">NICE</span><span class="o">,</span> <span class="n">nice</span><span class="o">.</span><span class="na">get</span><span class="o">(),</span>
+          <span class="nc">Villes</span><span class="o">.</span><span class="na">PARIS</span><span class="o">,</span> <span class="n">paris</span><span class="o">.</span><span class="na">get</span><span class="o">(),</span>
+          <span class="nc">Villes</span><span class="o">.</span><span class="na">PONT_A_MOUSSON</span><span class="o">,</span> <span class="n">pontAMousson</span><span class="o">.</span><span class="na">get</span><span class="o">(),</span>
+          <span class="nc">Villes</span><span class="o">.</span><span class="na">TOULON</span><span class="o">,</span> <span class="n">toulon</span><span class="o">.</span><span class="na">get</span><span class="o">()</span>
+        <span class="o">)</span>
+      <span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Création du bulletin météo
+Paris : 16.0
+Nice : 18.0
+Pont-à-Mousson : 13.0
+Toulon : 17.0</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Afficher l&#8217;état de la sous-tâche correspondant à la ville de Nice avant et après l&#8217;appel à <code>join()</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">      <span class="no">IO</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Avant : "</span> <span class="o">+</span> <span class="n">nice</span><span class="o">.</span><span class="na">state</span><span class="o">());</span>
+      <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+      <span class="no">IO</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Après : "</span> <span class="o">+</span> <span class="n">nice</span><span class="o">.</span><span class="na">state</span><span class="o">());</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Création du bulletin météo
+Avant : UNAVAILABLE
+Après : SUCCESS
+[...]</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est possible de configurer le <code>StructuredTaskScope</code> en fournissant un <code>Joiner</code> en paramètre de la fabrique <code>StructuredTaskScope::open</code>.
+Cela permet par exemple de définir la stratégie globale du scope, en définissant par exemple le comportement du scope en cas d&#8217;échec de l&#8217;une des sous-tâches.</p>
+</div>
+<div class="paragraph">
+<p>L&#8217;interface <code>Joiner</code> fournit un certain nombre de fabriques couvrant des cas d&#8217;usages courants, notamment <code>awaitAllSuccessfulOrThrow()</code> qui attend que toutes les sous-tâches se terminent avec succès.
+Si l&#8217;une échoue, le scope est annulé et l&#8217;exception de la première tâche en erreur est propagée, sinon <code>result()</code> retourne simplement <code>null</code>.
+C&#8217;est le <code>Joiner</code> "par défaut", qui est utilisé lorsque l&#8217;on utilise la fabrique <code>StructuredTaskScope.open()</code> sans argument.</p>
+</div>
+<div class="paragraph">
+<p>Les autres <code>Joiner</code> disponibles seront abordés plus tard dans le lab, ou bien encore la possibilité de définir notre propre <code>Joiner</code> personnalisé.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>* `awaitAll()` attend simplement que toutes les sous-tâches se terminent, sans annuler le scope si l'une échoue. Il est surtout utile lorsque les tâches produisent des effets de bord plutôt qu’un résultat, ou dans des scénarios de type agrégation de flux/tâches où un nombre potentiellement illimité de sous-tâches sont lancées pour traiter des connexions entrantes.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>La fabrique <code>StructuredTaskScope::open</code> possède également une surcharge qui accepte un second paramètre : <code>Function&lt;Configuration, Configuration&gt; configFunction</code> : fonction capable de produire un objet de configuration permettant de définir :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>le nom du scope (pour le monitoring et l&#8217;administration),</p>
+</li>
+<li>
+<p>son timeout,</p>
+</li>
+<li>
+<p>ainsi que la fabrique de threads utilisée par les méthodes <code>fork()</code> pour créer les threads.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Il est préférable de configurer le scope afin d&#8217;avoir un timeout lors de l&#8217;attente de l&#8217;aboutissement de toutes les sous-tâches.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la méthode <code>creerBulletinMeteo()</code> en fournissant à la fabrique <code>StructuredTaskScope::open</code> une instance de <code>Joiner</code> obtenue avec <code>Joiner::allSuccessfulOrThrow</code>, ainsi qu&#8217;une fonction de configuration qui positionne un timeout de 20 secondes pour le scope.</p>
+</div>
+<div class="listingblock">
+<div class="title">Ajout d&#8217;un timeout</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="o">?&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">(</span>
+      <span class="nc">Joiner</span><span class="o">.</span><span class="na">awaitAllSuccessfulOrThrow</span><span class="o">(),</span>
+      <span class="n">conf</span> <span class="o">-&gt;</span> <span class="n">conf</span><span class="o">.</span><span class="na">withTimeout</span><span class="o">(</span><span class="nc">Duration</span><span class="o">.</span><span class="na">ofSeconds</span><span class="o">(</span><span class="mi">20</span><span class="o">))))</span> <span class="o">{</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et constater que l&#8217;on obtient le même résultat que précédemment.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Si le temps d&#8217;attente dépasse le délai accordé par le timeout passé en paramètre de <code>withTimeout()</code>, alors les sous-tâches en cours seront terminées et une exception de type <code>TimeoutException</code> est levée.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier à nouveau la méthode <code>creerBulletinMeteo()</code> pour réduire le timeout à 1 seconde.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="n">conf</span> <span class="o">-&gt;</span> <span class="n">conf</span><span class="o">.</span><span class="na">withTimeout</span><span class="o">(</span><span class="nc">Duration</span><span class="o">.</span><span class="na">ofSeconds</span><span class="o">(</span><span class="mi">1</span><span class="o">))))</span> <span class="o">{</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Gestion de l&#8217;exception</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"> <span class="k">catch</span> <span class="o">(</span><span class="nc">TimeoutException</span> <span class="n">e</span><span class="o">)</span> <span class="o">{</span>
+      <span class="n">e</span><span class="o">.</span><span class="na">printStackTrace</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">);</span>
+    <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et constater que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Création du bulletin météo
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Pont-à-Mousson
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Toulon
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Paris
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Nice
+Exception in thread "main" java.util.concurrent.StructuredTaskScope$TimeoutException
+	at java.base/java.util.concurrent.StructuredTaskScopeImpl.join(StructuredTaskScopeImpl.java:247)
+	at fr.sciam.workshop.javase.structuredconcurrency.MainStructuredConcurrency.creerBulletinMeteo(MainStructuredConcurrency.java:56)
+	at fr.sciam.workshop.javase.structuredconcurrency.MainStructuredConcurrency.main(MainStructuredConcurrency.java:30)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Rétablir le timeout à 20 secondes :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="n">conf</span> <span class="o">-&gt;</span> <span class="n">conf</span><span class="o">.</span><span class="na">withTimeout</span><span class="o">(</span><span class="nc">Duration</span><span class="o">.</span><span class="na">ofSeconds</span><span class="o">(</span><span class="mi">20</span><span class="o">))))</span> <span class="o">{</span></code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_le_joiner_allsuccessfulorthrow"><a class="anchor" href="#_le_joiner_allsuccessfulorthrow"></a>1.2. Le <code>Joiner</code> <code>allSuccessfulOrThrow</code></h5>
+<div class="paragraph">
+<p><code>allSuccessfulOrThrow()</code> propose un modèle de type "invoke all" qui exécute toutes les sous-tâches et termine toutes les sous-tâches en cours si une sous-tâche lève une exception.
+Si toutes les sous-tâches se terminent avec succès, <code>StructuredTaskScope::join</code> renvoie un <code>Stream&lt;Subtask&lt;T&gt;&gt;&gt;</code>.
+En cas d&#8217;erreur, elle lève la première exception rencontrée par l&#8217;une des sous-tâches.</p>
+</div>
+<div class="paragraph">
+<p><code>allSuccessfulOrThrow()</code> est adapté dans le cas où toutes les sous-tâches renvoient un résultat de même type, contrairement à <code>awaitAllSuccessfulOrThrow</code> qui est plus adapté pour des types hétérogènes.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Compléter la méthode <code>obtenirPlusHauteTemperature()</code> pour :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>utiliser le <code>Joiner</code> <code>allSuccessfulOrThrow</code> au lieu du <code>awaitAllSuccessfulOrThrow</code> précédemment utilisé</p>
+</li>
+<li>
+<p>créer des sous-tâches pour obtenir les températures</p>
+</li>
+<li>
+<p>réaliser l&#8217;attente via la méthode <code>join()</code> et récupérer le <code>Stream</code> des sous-tâches</p>
+</li>
+<li>
+<p>récupérer la température la plus élevée ou lever une exception si non disponible</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kt">void</span> <span class="nf">obtenirPlusHauteTemperature</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">InterruptedException</span> <span class="o">{</span>
+    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="nc">Stream</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;&gt;&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">(</span>
+      <span class="nc">Joiner</span><span class="o">.</span><span class="na">allSuccessfulOrThrow</span><span class="o">(),</span>
+      <span class="n">conf</span> <span class="o">-&gt;</span> <span class="n">conf</span><span class="o">.</span><span class="na">withTimeout</span><span class="o">(</span><span class="nc">Duration</span><span class="o">.</span><span class="na">ofSeconds</span><span class="o">(</span><span class="mi">20</span><span class="o">))))</span> <span class="o">{</span>
+
+      <span class="k">for</span> <span class="o">(</span><span class="nc">Ville</span> <span class="n">ville</span> <span class="o">:</span> <span class="no">VILLES</span><span class="o">)</span> <span class="o">{</span>
+        <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="n">ville</span><span class="o">));</span>
+      <span class="o">}</span>
+
+      <span class="nc">Stream</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;&gt;</span> <span class="n">stream</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+      <span class="kt">double</span> <span class="n">max</span> <span class="o">=</span> <span class="n">stream</span><span class="o">.</span><span class="na">mapToDouble</span><span class="o">(</span><span class="nl">Subtask:</span><span class="o">:</span><span class="n">get</span><span class="o">).</span><span class="na">max</span><span class="o">().</span><span class="na">orElseThrow</span><span class="o">();</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Température maximale : "</span> <span class="o">+</span> <span class="n">max</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et vérifier que toutes les sous-tâches ont abouti et que l&#8217;on a pu exploiter les résultats.</p>
+</div>
+<div class="paragraph">
+<p>Vérifier l&#8217;affichage dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Obtenir plus haute température
+Température maximale : 18.0</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Lorsqu&#8217;une tâche lève une exception, celle-ci est wrappée dans une <code>StructuredTaskScope.FailedException</code>, qui sera ensuite levée par l&#8217;appel à <code>StructuredTaskScope::join</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Toujours dans la méthode <code>obtenirPlusHauteTemperature()</code>, utiliser l&#8217;instance <code>serviceMeteoRestreint</code> en lieu et place de <code>serviceMeteoPrincipal</code>.
+Cette implémentation lève une erreur lorsqu&#8217;une ville contient le caractère "-".</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoRestreint</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="n">ville</span><span class="o">));</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Gestion des exceptions</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"> <span class="k">catch</span> <span class="o">(</span><span class="nc">FailedException</span> <span class="o">|</span> <span class="nc">TimeoutException</span> <span class="n">e</span><span class="o">)</span> <span class="o">{</span>
+      <span class="n">e</span><span class="o">.</span><span class="na">printStackTrace</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">);</span>
+    <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et constater que l&#8217;on obtient :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Obtenir plus haute température
+Exception in thread "main" java.util.concurrent.StructuredTaskScope$FailedException: java.lang.IllegalArgumentException: ServiceMeteoRestreint : le service ne sait pas traiter les villes contenant un trait d'union : Pont-à-Mousson
+	at java.base/java.util.concurrent.StructuredTaskScopeImpl.join(StructuredTaskScopeImpl.java:258)
+[...]</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est possible de capturer les erreurs de timeout ou d&#8217;échec de sous-tâches</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_le_joiner_anysuccessfulresultorthrow"><a class="anchor" href="#_le_joiner_anysuccessfulresultorthrow"></a>1.3. Le <code>Joiner</code> <code>anySuccessfulResultOrThrow</code></h5>
+<div class="paragraph">
+<p><code>anySuccessfulResultOrThrow</code> propose un modèle de type "invoke any" qui renvoie le résultat de la première sous-tâche terminée.</p>
+</div>
+<div class="paragraph">
+<p>En cas de succès, la méthode <code>result()</code> permet d&#8217;obtenir le résultat de la première sous-tâche terminée. En cas d&#8217;échec, une exception est levée.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Compléter la méthode <code>obtenirTemperatureAnySuccessful()</code> afin d&#8217;obtenir la température de la ville de Nice via <code>serviceMeteoPrincipal</code> et <code>serviceMeteoRestreint</code> en simultané, en renvoyant le premier des deux résultats ayant abouti.</p>
+</div>
+<div class="paragraph">
+<p>Enfin, afficher les états des sous-tâches et le résultat obtenu.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kt">void</span> <span class="nf">obtenirTemperatureAnySuccessful</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">InterruptedException</span> <span class="o">{</span>
+
+    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="nc">Double</span><span class="o">&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">(</span><span class="nc">Joiner</span><span class="o">.</span><span class="na">anySuccessfulResultOrThrow</span><span class="o">()))</span> <span class="o">{</span>
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">principal</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">NICE</span><span class="o">));</span>
+      <span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">restreint</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoRestreint</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">NICE</span><span class="o">));</span>
+
+      <span class="kt">double</span> <span class="n">temperature</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Principal "</span> <span class="o">+</span> <span class="n">principal</span><span class="o">.</span><span class="na">state</span><span class="o">());</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Restreint "</span> <span class="o">+</span> <span class="n">restreint</span><span class="o">.</span><span class="na">state</span><span class="o">());</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Temperature : "</span> <span class="o">+</span> <span class="n">temperature</span><span class="o">);</span>
+    <span class="o">}</span> <span class="k">catch</span> <span class="o">(</span><span class="nc">FailedException</span> <span class="o">|</span> <span class="nc">TimeoutException</span> <span class="n">e</span><span class="o">)</span> <span class="o">{</span>
+      <span class="n">e</span><span class="o">.</span><span class="na">printStackTrace</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et constater que l&#8217;appel via l&#8217;instance <code>serviceMeteoRestreint</code> a abouti en premier (elle n&#8217;a pas de délai contrairement à <code>serviceMeteoPrincipal</code>, dont l&#8217;appel a été interrompu).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Obtenir température anySuccessfulResultOrThrow
+Principal UNAVAILABLE
+Restreint SUCCESS
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Nice
+Temperature : 18.0</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Si une exception est levée dans une sous-tâche, mais qu&#8217;une autre sous-tâche parvient à obtenir le résultat, aucune exception n&#8217;est levée et le scope renvoie le résultat.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier à nouveau la méthode <code>obtenirTemperatureAnySuccessful()</code> afin d&#8217;obtenir cette fois-ci la température de la ville de Pont-à-Mousson.</p>
+</div>
+<div class="paragraph">
+<p>Enfin, afficher les états des sous-tâches et le résultat obtenu.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">principal</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">PONT_A_MOUSSON</span><span class="o">));</span>
+<span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;</span> <span class="n">restreint</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoRestreint</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="nc">Villes</span><span class="o">.</span><span class="na">PONT_A_MOUSSON</span><span class="o">));</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater que l&#8217;appel via l&#8217;instance <code>serviceMeteoRestreint</code> est en échec, mais que le résultat a pu être obtenu via l&#8217;instance <code>serviceMeteoPrincipal</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Obtenir température anySuccessfulResultOrThrow
+Principal SUCCESS
+Restreint FAILED
+Temperature : 13.0</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_le_joiner_alluntil"><a class="anchor" href="#_le_joiner_alluntil"></a>1.4. Le <code>Joiner</code> <code>allUntil</code></h5>
+<div class="paragraph">
+<p><code>allUntil()</code> attend les sous-tâches et retourne un <code>Stream</code> contenant toutes les sous-tâches.
+À chaque fin de tâche, un prédicat est évalué : s&#8217;il retourne <code>true</code>, le scope est annulé.
+Cela permet par exemple d&#8217;arrêter l&#8217;exécution après un certain nombre d&#8217;échecs ou lorsqu&#8217;une condition métier est atteinte.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Utiliser un <code>Joiner</code> <code>allUntil</code> qui arrête le scope dès que 2 sous-tâches ont été terminées, puis afficher l&#8217;état de chaque sous-tâche.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kt">void</span> <span class="nf">obtenirTemperatureAllUntil</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">InterruptedException</span> <span class="o">{</span>
+
+    <span class="nc">AtomicInteger</span> <span class="n">count</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">AtomicInteger</span><span class="o">(</span><span class="mi">0</span><span class="o">);</span>
+    <span class="nc">Predicate</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;?</span> <span class="kd">extends</span> <span class="nc">Double</span><span class="o">&gt;&gt;</span> <span class="n">predicate</span> <span class="o">=</span> <span class="n">task</span> <span class="o">-&gt;</span> <span class="n">count</span><span class="o">.</span><span class="na">incrementAndGet</span><span class="o">()</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="o">;</span>
+
+    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="nc">Stream</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;&gt;&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">(</span><span class="nc">Joiner</span><span class="o">.</span><span class="na">allUntil</span><span class="o">(</span><span class="n">predicate</span><span class="o">)))</span> <span class="o">{</span>
+
+      <span class="k">for</span> <span class="o">(</span><span class="nc">Ville</span> <span class="n">ville</span> <span class="o">:</span> <span class="no">VILLES</span><span class="o">)</span> <span class="o">{</span>
+        <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="n">ville</span><span class="o">));</span>
+      <span class="o">}</span>
+
+      <span class="nc">Stream</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">&gt;&gt;</span> <span class="n">stream</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+      <span class="n">stream</span><span class="o">.</span><span class="na">forEach</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">::</span><span class="n">println</span><span class="o">);</span>
+
+    <span class="o">}</span> <span class="k">catch</span> <span class="o">(</span><span class="nc">FailedException</span> <span class="n">e</span><span class="o">)</span> <span class="o">{</span>
+      <span class="n">e</span><span class="o">.</span><span class="na">printStackTrace</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainStructuredConcurrency</code> et constater que 2 appels ont abouti et les 2 autres ont été interrompus.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Obtenir température obtenirTemperatureAllUntil
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Nice
+ServiceMeteoPrincipal : interruption lors de l'obtention de la température de Toulon
+UNAVAILABLE
+SUCCESS
+SUCCESS
+UNAVAILABLE</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_joiner_personnalisés"><a class="anchor" href="#_les_joiner_personnalisés"></a>1.5. Les <code>Joiner</code> personnalisés</h5>
+<div class="paragraph">
+<p>Il est possible de créer son propre <code>Joiner</code> en implémentant l&#8217;interface.
+Il faut pour cela implémenter la méthode <code>result()</code> et optionnellement redéfinir <code>onFork()</code> et <code>onComplete()</code>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>R result()</code> est appelée par <code>StructuredTaskScope::join</code> une fois que toutes les sous-tâches ont été completées ou que le scope a été annulé</p>
+</li>
+<li>
+<p><code>boolean onFork(Subtask&lt;? extends T&gt; subtask)</code> est appelée à chaque fois qu&#8217;une sous-tâche est créée avec <code>StructuredTaskScope::fork</code> et doit renvoyer <code>true</code> s&#8217;il faut annuler le scope, <code>false</code> sinon</p>
+</li>
+<li>
+<p><code>boolean onComplete(Subtask&lt;? extends T&gt; subtask)</code> est appelée à chaque fois qu&#8217;une sous-tâche est completée et comme <code>onFork()</code>, doit renvoyer <code>true</code> s&#8217;il faut annuler le scope, <code>false</code> sinon</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+Attention aux "race conditions" avec <code>onComplete()</code>, qui peut être appelée de manière concurrente par plusieurs threads virtuels.
+</td>
+</tr>
+</table>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la méthode <code>obtenirPlusHauteTemperature</code> en utilisant un <code>Joiner</code> personnalisé qui récupère la température la plus haute parmi les sous-tâches.
+Utiliser une <code>List&lt;Subtask&lt;? extends Double&gt;&gt;</code> pour stocker les sous-tâches soumises, puis les parcourir dans la méthode <code>result()</code> pour en extraire la valeur souhaitée.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kt">void</span> <span class="nf">obtenirPlusHauteTemperature</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">InterruptedException</span> <span class="o">{</span>
+
+    <span class="kd">class</span> <span class="nc">MaxJoiner</span> <span class="kd">implements</span> <span class="nc">Joiner</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="nc">Double</span><span class="o">&gt;</span> <span class="o">{</span>
+
+      <span class="kd">private</span> <span class="kd">final</span> <span class="nc">List</span><span class="o">&lt;</span><span class="nc">Subtask</span><span class="o">&lt;?</span> <span class="kd">extends</span> <span class="nc">Double</span><span class="o">&gt;&gt;</span> <span class="n">tasks</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">ArrayList</span><span class="o">&lt;&gt;();</span>
+
+      <span class="nd">@Override</span>
+      <span class="kd">public</span> <span class="nc">Double</span> <span class="nf">result</span><span class="o">()</span> <span class="o">{</span>
+        <span class="k">return</span> <span class="n">tasks</span><span class="o">.</span><span class="na">stream</span><span class="o">()</span>
+          <span class="o">.</span><span class="na">filter</span><span class="o">(</span><span class="n">task</span> <span class="o">-&gt;</span> <span class="n">task</span><span class="o">.</span><span class="na">state</span><span class="o">()</span> <span class="o">==</span> <span class="nc">State</span><span class="o">.</span><span class="na">SUCCESS</span><span class="o">)</span>
+          <span class="o">.</span><span class="na">mapToDouble</span><span class="o">(</span><span class="nl">Subtask:</span><span class="o">:</span><span class="n">get</span><span class="o">)</span>
+          <span class="o">.</span><span class="na">max</span><span class="o">()</span>
+          <span class="o">.</span><span class="na">orElseThrow</span><span class="o">();</span>
+      <span class="o">}</span>
+
+      <span class="nd">@Override</span>
+      <span class="kd">public</span> <span class="kt">boolean</span> <span class="nf">onFork</span><span class="o">(</span><span class="kd">final</span> <span class="nc">Subtask</span><span class="o">&lt;?</span> <span class="kd">extends</span> <span class="nc">Double</span><span class="o">&gt;</span> <span class="n">subtask</span><span class="o">)</span> <span class="o">{</span>
+        <span class="n">tasks</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="n">subtask</span><span class="o">);</span>
+        <span class="k">return</span> <span class="kc">false</span><span class="o">;</span>
+      <span class="o">}</span>
+    <span class="o">}</span>
+
+    <span class="k">try</span> <span class="o">(</span><span class="nc">StructuredTaskScope</span><span class="o">&lt;</span><span class="nc">Double</span><span class="o">,</span> <span class="nc">Double</span><span class="o">&gt;</span> <span class="n">scope</span> <span class="o">=</span> <span class="nc">StructuredTaskScope</span><span class="o">.</span><span class="na">open</span><span class="o">(</span>
+      <span class="k">new</span> <span class="nf">MaxJoiner</span><span class="o">(),</span>
+      <span class="n">conf</span> <span class="o">-&gt;</span> <span class="n">conf</span><span class="o">.</span><span class="na">withTimeout</span><span class="o">(</span><span class="nc">Duration</span><span class="o">.</span><span class="na">ofSeconds</span><span class="o">(</span><span class="mi">20</span><span class="o">))))</span> <span class="o">{</span>
+
+      <span class="k">for</span> <span class="o">(</span><span class="nc">Ville</span> <span class="n">ville</span> <span class="o">:</span> <span class="no">VILLES</span><span class="o">)</span> <span class="o">{</span>
+        <span class="n">scope</span><span class="o">.</span><span class="na">fork</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">serviceMeteoPrincipal</span><span class="o">.</span><span class="na">obtenirTemperature</span><span class="o">(</span><span class="n">ville</span><span class="o">));</span>
+      <span class="o">}</span>
+
+      <span class="kt">double</span> <span class="n">max</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="na">join</span><span class="o">();</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Température maximale : "</span> <span class="o">+</span> <span class="n">max</span><span class="o">);</span>
+    <span class="o">}</span> <span class="k">catch</span> <span class="o">(</span><span class="nc">FailedException</span> <span class="o">|</span> <span class="nc">TimeoutException</span> <span class="n">e</span><span class="o">)</span> <span class="o">{</span>
+      <span class="n">e</span><span class="o">.</span><span class="na">printStackTrace</span><span class="o">(</span><span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p></p>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-06-29 11:08:48 +0200
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<meta name="author" content="Par Clément de Tastes et J.M. Doudoux">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<title>Du JDK 21 au JDK 25</title>
+<link rel="stylesheet" href="./styles/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<script src="script/clipboard.min.js"></script>
+
+<style>
+    .listingblock {
+        position: static;
+    }
+
+    .listingblock > .content {
+        position: relative;
+    }
+
+    /* Masque le badge langage natif Asciidoctor */
+    .listingblock code[data-lang]::before {
+        display: none !important;
+    }
+
+    .listingblock .clipboard {
+        position: absolute;
+        top: .65rem;
+        right: .75rem;
+        z-index: 20;
+
+        border: 1px solid #d5deea;
+        border-radius: .45rem;
+        padding: .35rem .55rem;
+
+        background: #ffffff;
+        color: #48627f;
+
+        font-size: .72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+
+        cursor: pointer;
+
+        transition:
+                background-color .15s ease,
+                border-color .15s ease,
+                color .15s ease;
+
+        min-width: 5rem;
+        text-align: center;
+
+        position: absolute;
+        overflow: hidden;
+    }
+
+    .listingblock .clipboard:hover {
+        background: #f3f7fb;
+    }
+
+    .listingblock .clipboard:active {
+        background: #e8f0fa;
+    }
+
+    /* Label initial (langue ou "Code") */
+    .listingblock .clipboard .label {
+        opacity: 1;
+        transition: opacity .15s ease;
+    }
+
+    /* Texte overlay (Copier / Copié) */
+    .listingblock .clipboard::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        color: #48627f;
+        opacity: 0;
+        transition: opacity .15s ease;
+    }
+
+    /* Hover : on remplace le texte */
+    .listingblock:hover .clipboard:not(.copied)::before {
+        content: "⧉ Copier";
+        opacity: 1;
+    }
+
+    .listingblock:hover .clipboard:not(.copied) .label {
+        opacity: 0;
+    }
+
+    /* État copié */
+    .listingblock .clipboard.copied {
+        border-color: #99f6e4;
+        background: #ecfdf5;
+    }
+
+    .listingblock .clipboard.copied::before {
+        content: "✓ Copié";
+        color: #0f766e;
+        opacity: 1;
+    }
+
+    .listingblock .clipboard.copied .label {
+        opacity: 0;
+    }
+</style>
+
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+
+        document.querySelectorAll('.listingblock').forEach(function (block) {
+
+            const pre = block.querySelector('pre');
+            if (!pre) return;
+
+            if (block.querySelector('.clipboard')) return;
+
+            const code = block.querySelector('code[data-lang]');
+            const lang = code?.dataset.lang?.toUpperCase();
+
+            if (!lang || lang === 'plain') {
+                return;
+            }
+
+            const button = document.createElement('button');
+            button.className = 'clipboard';
+            button.type = 'button';
+
+            button.innerHTML = `<span class="label">${lang || 'Code'}</span>`;
+
+            const content = block.querySelector('.content');
+            (content || block).appendChild(button);
+        });
+
+        const clipboard = new ClipboardJS('.clipboard', {
+            target: function (button) {
+                const block = button.closest('.listingblock');
+                return block.querySelector('pre code') || block.querySelector('pre');
+            }
+        });
+
+        clipboard.on('success', function (e) {
+            e.clearSelection();
+
+            e.trigger.classList.add('copied');
+
+            setTimeout(function () {
+                e.trigger.classList.remove('copied');
+            }, 1600);
+        });
+
+        clipboard.on('error', function (e) {
+            console.error('Erreur de copie :', e);
+        });
+    });
+</script>
+</head>
+<body id="index" class="book toc2 toc-left">
+<div id="header">
+<h1>Du JDK 21 au JDK 25</h1>
+<div class="details">
+<span id="author" class="author">Par Clément de Tastes et J.M. Doudoux</span><br>
+<span id="revnumber">version 2026.1,</span>
+<span id="revdate">2026-06-29</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table des matières</div>
+<p><span class="toc-root toc-current"><a href="index.html">Du JDK 21 au JDK 25</a></span></p><ul class="sectlevel1">
+<li><a href="introduction.html">1. Introduction</a>
+</li>
+<li><a href="requis.html">2. Les requis</a>
+</li>
+<li><a href="deroulement.html">3. Le déroulement du workshop</a>
+</li>
+<li><a href="partie1.html">4. Partie 1 : les évolutions dans la syntaxe</a>
+</li>
+<li><a href="partie2.html">5. Partie 2 : les évolutions dans les API</a>
+</li>
+<li><a href="partie3.html">6. Partie 3 : l&#8217;outillage du JDK</a>
+</li>
+<li><a href="conclusion.html">7. Conclusion</a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="introduction.html">Introduction</a></p>
+</li>
+<li>
+<p><a href="requis.html">Les requis</a></p>
+</li>
+<li>
+<p><a href="deroulement.html">Le déroulement du workshop</a></p>
+</li>
+<li>
+<p><a href="partie1.html">Partie 1 : les évolutions dans la syntaxe</a></p>
+</li>
+<li>
+<p><a href="partie2.html">Partie 2 : les évolutions dans les API</a></p>
+</li>
+<li>
+<p><a href="partie3.html">Partie 3 : l&#8217;outillage du JDK</a></p>
+</li>
+<li>
+<p><a href="conclusion.html">Conclusion</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph nav-footer">
+<p>: <a href="introduction.html">Introduction</a> →</p>
+</div>
+</div>
+<div id="footer">
+    <p class="footer-text" >
+        © 2026 Clément de Tastes et J.M. Doudoux | Licence Creative Commons BY-NC-ND 4.0 DEED
+        <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr" target="_blank">
+            <img src="images/by-nc-nd.png" width="100" alt="CC BY NC ND">
+        </a>
+    </p>
+</div>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Lab : l&#8217;import de modules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
+<link rel="stylesheet" href="./asciidoctor.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="./rouge-github.css">
+<style>.toc-current{font-weight: bold;} .toc-root{font-family: "Open Sans","DejaVu Sans",sans-serif;
+                       font-size: 0.9em;} #content{display: flex; flex-direction: column; flex: 1 1 auto;}
+             .nav-footer{text-align: center; margin-top: auto;}
+             .nav-footer > p > a {white-space: nowrap;}</style>
+</head>
+<body id="import-module" class="book toc2 toc-left">
+<div id="header">
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<p><span class="toc-root"><a href="lab-import-module.html">Lab : l&#8217;import de modules</a></span></p><ul class="sectlevel3">
+<li><a href="lab-import-module.html#import-module"><span class="toc-current">1. Lab : l&#8217;import de modules</span></a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect3">
+<h4 id="import-module"><a class="anchor" href="#import-module"></a>1. Lab : l&#8217;import de modules</h4>
+<div class="paragraph">
+<p>Depuis toujours, le langage Java permet d&#8217;importer des types : cela permet d&#8217;utiliser le nom simple d&#8217;un type importé au lieu de son nom pleinement qualifié.</p>
+</div>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">nom.du.package.NomDuType</span><span class="o">;</span>
+
+<span class="kn">import</span> <span class="nn">nom.du.package.*</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Depuis Java 5, le langage permet d&#8217;importer des membres <code>static</code> d&#8217;un type.</p>
+</div>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">static</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">package</span><span class="o">.</span><span class="na">NomDuType</span><span class="o">.</span><span class="na">membre</span><span class="o">;</span>
+
+<span class="kn">import</span> <span class="nn">static</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">package</span><span class="o">.</span><span class="na">NomDuType</span><span class="o">.*;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Le but de cette fonctionnalité est de permettre d&#8217;importer tous les types <code>public</code> des packages exportés par un module et ses modules transitifs.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JDK</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 23 (<a href="https://openjdk.org/jeps/476">JEP 476</a>).<br>
+Seconde preview en Java 24 (<a href="https://openjdk.org/jeps/494">JEP 494</a>)+
+Standard en Java 25</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JEP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/511">JEP 511: Module Import Declarations</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">module</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">module</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+pour utiliser l&#8217;importation de module, la classe n&#8217;a pas besoin d&#8217;être explicitement dans un module.
+</td>
+</tr>
+</table>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la classe <code>fr.sciam.workshop.javase.importmodule.MainImportModule</code> pour remplacer les imports des types des packages <code>java.util</code> et <code>java.util.stream</code> par un import du module <code>java.base</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="c1">// import java.util.Arrays;</span>
+<span class="c1">// import java.util.List;</span>
+<span class="c1">// import java.util.stream.Collectors;</span>
+<span class="c1">// import java.util.stream.IntStream;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">base</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler et exécuter la classe <code>MainImportModule</code>.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>L&#8217;import d&#8217;un module importe aussi automatiquement ses modules déclarés comme dépendances transitives.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la classe <code>MainImportModule</code> pour remplacer les imports des types des packages <code>java.sql</code> et <code>javax.xml.parsers</code> par un import du module <code>java.sql</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="c1">// import java.sql.Connection;</span>
+<span class="c1">// import javax.xml.parsers.SAXParser;</span>
+<span class="c1">// import javax.xml.parsers.SAXParserFactory;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">sql</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler et exécuter la classe <code>MainImportModule</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_imports_ambigus"><a class="anchor" href="#_les_imports_ambigus"></a>1.1. Les imports ambigus</h5>
+<div class="paragraph">
+<p>Comme l&#8217;importation de plusieurs modules peut avoir pour effet d&#8217;importer plusieurs packages, il est possible d&#8217;avoir des collisions de noms de types : cela peut importer des types avec le même nom simple de différents packages.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Compléter la classe <code>fr.sciam.workshop.javase.importmodule.ImportModuleUtils</code> pour ajouter la méthode <code>afficher(List&lt;String&gt; liste, Dimension taille)</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">public</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficher</span><span class="o">(</span><span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;</span> <span class="n">liste</span><span class="o">,</span> <span class="nc">Dimension</span> <span class="n">taille</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">Console</span> <span class="n">console</span> <span class="o">=</span> <span class="nc">System</span><span class="o">.</span><span class="na">console</span><span class="o">();</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">console</span> <span class="o">!=</span> <span class="kc">null</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">liste</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">taille</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Ajouter les imports des modules :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>java.base</code> pour l&#8217;interface <code>java.util.List</code></p>
+</li>
+<li>
+<p><code>java.desktop</code> pour la classe <code>java.awt.Dimension</code></p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">base</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">desktop</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>  public static void afficher(List&lt;String&gt; liste, Dimension taille) {
+                              ^
+  both class java.awt.List in java.awt and interface java.util.List in java.util match
+1 error</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Une erreur est émise car le type <code>List</code> est ambigu : soit la classe <code>java.awt.List</code> soit l&#8217;interface <code>java.util.List</code> issues des 2 modules importés.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est possible de résoudre ce problème de deux manières :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Ajouter une déclaration d&#8217;importation du type unique à utiliser</p>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la classe <code>ImportModuleUtils</code> : après les imports de modules, ajouter l&#8217;import de l&#8217;interface</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">java.util.List</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+</div>
+</div>
+</li>
+<li>
+<p>Ajouter une déclaration d&#8217;importation avec <code>*</code> sur le package contenant le type à utiliser</p>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Modifier la classe <code>ImportModuleUtils</code> : remplacer l&#8217;import de l&#8217;interface <code>java.util.List</code> par :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">java.util.*</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Depuis le JDK 25, un module peut déclarer une dépendance transitive vers le module <code>java.base</code>.
+On peut donc faire un <code>import</code> du module <code>java.se</code> car le module <code>java.se</code> <code>requires transitive java.base</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Afficher la description du module <code>java.se</code> en utilisant l&#8217;option <code>--describe-module</code> de la commande <code>java</code> :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">java --describe-module java.se</code></pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>{workdir}>java --describe-module java.se
+java.se@{javaversion}
+requires java.datatransfer transitive
+requires java.naming transitive
+requires java.management transitive
+requires java.transaction.xa transitive
+requires java.instrument transitive
+requires java.sql.rowset transitive
+requires java.management.rmi transitive
+requires java.sql transitive
+requires java.compiler transitive
+requires java.scripting transitive
+requires java.security.sasl transitive
+requires java.prefs transitive
+requires java.security.jgss transitive
+requires java.xml transitive
+requires java.desktop transitive
+requires java.rmi transitive
+requires java.net.http transitive
+requires java.logging transitive
+requires java.xml.crypto transitive
+requires java.base transitive</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+cela n&#8217;est possible que dans des modules qui requièrent le module <code>java.se</code>.
+Cela ne fonctionne donc pas dans un unnamed module.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p></p>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-06-29 11:08:48 +0200
+</div>
+</div>
+</body>
+</html>

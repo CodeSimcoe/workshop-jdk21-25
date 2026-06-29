@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Lab : Key Derivation Function (KDF)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
+<link rel="stylesheet" href="./asciidoctor.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="./rouge-github.css">
+<style>.toc-current{font-weight: bold;} .toc-root{font-family: "Open Sans","DejaVu Sans",sans-serif;
+                       font-size: 0.9em;} #content{display: flex; flex-direction: column; flex: 1 1 auto;}
+             .nav-footer{text-align: center; margin-top: auto;}
+             .nav-footer > p > a {white-space: nowrap;}</style>
+</head>
+<body id="key-derivation-function" class="book toc2 toc-left">
+<div id="header">
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<p><span class="toc-root"><a href="lab-key-derivation-function.html">Lab : Key Derivation Function (KDF)</a></span></p><ul class="sectlevel3">
+<li><a href="lab-key-derivation-function.html#key-derivation-function"><span class="toc-current">1. Lab : Key Derivation Function (KDF)</span></a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect3">
+<h4 id="key-derivation-function"><a class="anchor" href="#key-derivation-function"></a>1. Lab : Key Derivation Function (KDF)</h4>
+<div class="paragraph">
+<p>Une Key Derivation Function (KDF) est une fonction cryptographique qui sert à dériver une ou plusieurs clés cryptographiques à partir d&#8217;un secret initial, comme un mot de passe ou une clé maîtresse.</p>
+</div>
+<div class="paragraph">
+<p>L&#8217;objectif principal est de transformer une entrée souvent faible ou de taille variable en une clé robuste adaptée à un algorithme de chiffrement.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 24 <a href="https://openjdk.org/jeps/478">JEP 478</a>. Standard en Java 25</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/510">510: Key Derivation Function API</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>La JEP 510 introduit l&#8217;API <code>javax.crypto.KDF</code> dans le JDK 25 pour la dérivation de clés.</p>
+</div>
+<div class="paragraph">
+<p>Il existe plusieurs algorithmes supportés, mais le seul algorithme fourni par défaut est HKDF (RFC 5869).
+La JEP 510 rend la partie HKDF beaucoup plus propre et standardisée dans l&#8217;API Java, sans devoir réimplémenter <a href="http://www.rfc.fr/rfc/en/rfc5869.pdf">la RFC 5869</a> ou dépendre d&#8217;une bibliothèque externe, comme <a href="https://www.bouncycastle.org/">Bouncy Castle</a>, pour cette étape.</p>
+</div>
+<div class="paragraph">
+<p>L&#8217;API suit les deux phases du HKDF :</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Extract : création d&#8217;une clé pseudo-aléatoire (PRK)</p>
+</li>
+<li>
+<p>Expand : génération de la clé finale à partir du contexte (info).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>La classe <code>javax.crypto.KDF</code> fournit des surcharges de la méthode <code>getInstance()</code> avec des combinaisons de paramètres, incluant des <code>KDFParameters</code> optionnels et des noms de fournisseurs cryptographiques. Ces méthodes <code>getInstance()</code> instancient à la fois un <code>KDF</code> et initialisent son algorithme.</p>
+</div>
+<div class="paragraph">
+<p>La classe <code>KDF</code> propose deux méthodes pour dériver les clés :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>deriveKey(String alg, AlgorithmParameterSpec spec)</code> renvoie un objet <code>SecretKey</code>, en utilisant l’algorithme spécifié et selon les paramètres spécifiés</p>
+</li>
+<li>
+<p><code>deriveData(AlgorithmParameterSpec spec)</code> renvoie un tableau d’octets, qui peut être utilisé pour l’entropie ou si une clé est requise sous cette forme</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>L’interface <code>HKDFParameterSpec</code> qui implement l&#8217;interface <code>AlgorithmParameterSpec</code> propose des fabricants pour créer des instances. Elle propose également une classe de type Builder, <code>HKDFParameterSpec.Builder</code>, pour construire les matériaux clés pour les opérations d’extraction.</p>
+</div>
+<div class="sect4">
+<h5 id="_la_génération_de_clés_privées_aes"><a class="anchor" href="#_la_génération_de_clés_privées_aes"></a>1.1. La génération de clés privées AES</h5>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br></p>
+</div>
+<div class="paragraph">
+<p>Dans la classe <code>fr.sciam.workshop.javase.kdf.MainKeyDerivationFunction</code>, compléter la méthode <code>genererClesPrives()</code> pour générer une clé AES de 256 bits à partir d&#8217;un mot de passe et d&#8217;un sel aléatoire, en utilisant l&#8217;algorithme HKDF :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">genererClesPrives</span><span class="o">()</span> <span class="kd">throws</span> <span class="nc">NoSuchAlgorithmException</span><span class="o">,</span> <span class="nc">InvalidAlgorithmParameterException</span> <span class="o">{</span>
+
+    <span class="nc">String</span> <span class="n">motDePasse</span> <span class="o">=</span> <span class="s">"phrase secrète"</span><span class="o">;</span>
+    <span class="kt">byte</span><span class="o">[]</span> <span class="n">ikm</span> <span class="o">=</span> <span class="n">motDePasse</span><span class="o">.</span><span class="na">getBytes</span><span class="o">(</span><span class="nc">StandardCharsets</span><span class="o">.</span><span class="na">UTF_8</span><span class="o">);</span>      <span class="c1">// Initial Key Material</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"A partir du mot de passe : "</span> <span class="o">+</span> <span class="n">motDePasse</span><span class="o">);</span>
+
+    <span class="c1">// génération aléatoire de la valeur du sel</span>
+    <span class="nc">SecureRandom</span> <span class="n">random</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">SecureRandom</span><span class="o">();</span>
+    <span class="kt">byte</span><span class="o">[]</span> <span class="n">salt</span> <span class="o">=</span> <span class="k">new</span> <span class="kt">byte</span><span class="o">[</span><span class="mi">32</span><span class="o">];</span>
+    <span class="n">random</span><span class="o">.</span><span class="na">nextBytes</span><span class="o">(</span><span class="n">salt</span><span class="o">);</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Avec le sel : "</span> <span class="o">+</span> <span class="nc">HexFormat</span><span class="o">.</span><span class="na">of</span><span class="o">().</span><span class="na">formatHex</span><span class="o">(</span><span class="n">salt</span><span class="o">));</span>
+
+    <span class="no">KDF</span> <span class="n">hkdf</span> <span class="o">=</span> <span class="no">KDF</span><span class="o">.</span><span class="na">getInstance</span><span class="o">(</span><span class="s">"HKDF-SHA256"</span><span class="o">);</span>
+
+    <span class="c1">// Generation cle privee AES</span>
+    <span class="kt">byte</span><span class="o">[]</span> <span class="n">info</span> <span class="o">=</span> <span class="s">"cle AES"</span><span class="o">.</span><span class="na">getBytes</span><span class="o">();</span>
+    <span class="kt">var</span> <span class="n">params</span> <span class="o">=</span> <span class="nc">HKDFParameterSpec</span><span class="o">.</span><span class="na">ofExtract</span><span class="o">()</span>
+            <span class="o">.</span><span class="na">addIKM</span><span class="o">(</span><span class="n">ikm</span><span class="o">)</span>
+            <span class="o">.</span><span class="na">addSalt</span><span class="o">(</span><span class="n">salt</span><span class="o">)</span>
+            <span class="o">.</span><span class="na">thenExpand</span><span class="o">(</span><span class="n">info</span><span class="o">,</span> <span class="mi">32</span><span class="o">);</span>   <span class="c1">// 32 octets = AES-256</span>
+
+    <span class="nc">SecretKey</span> <span class="n">cleAES</span> <span class="o">=</span> <span class="n">hkdf</span><span class="o">.</span><span class="na">deriveKey</span><span class="o">(</span><span class="s">"AES"</span><span class="o">,</span> <span class="n">params</span><span class="o">);</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Cle privee AES    = "</span> <span class="o">+</span> <span class="nc">HexFormat</span><span class="o">.</span><span class="na">of</span><span class="o">().</span><span class="na">formatHex</span><span class="o">(</span><span class="n">cleAES</span><span class="o">.</span><span class="na">getEncoded</span><span class="o">()));</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainKeyDerivationFunction</code> pour vérifier l&#8217;affichage de la méthode <code>genererClesPrives()</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Generer cles prives
+A partir du mot de passe : phrase secrète
+Avec le sel : 3381b1dfdae9c66bda1e94814cb8d0e2a4388e2de167ca9ded12686c59faec88
+Cle privee AES    = 763c80fb2d0f91c172242f9d7a1bae5186a0b18fcb3b819f61869f5781f26dce</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_la_génération_de_clés_privées_hmac"><a class="anchor" href="#_la_génération_de_clés_privées_hmac"></a>1.2. La génération de clés privées HMAC</h5>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br></p>
+</div>
+<div class="paragraph">
+<p>Dans la classe <code>fr.sciam.workshop.javase.kdf.MainKeyDerivationFunction</code>, compléter la méthode <code>genererClesPrives()</code> pour générer une clé HMAC de 256 bits à partir du même mot de passe et du même sel, en utilisant l&#8217;algorithme HKDF :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">    <span class="c1">// Generation cle privee HMAC</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="s">"cle HMAC"</span><span class="o">.</span><span class="na">getBytes</span><span class="o">();</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="nc">HKDFParameterSpec</span><span class="o">.</span><span class="na">ofExtract</span><span class="o">()</span>
+            <span class="o">.</span><span class="na">addIKM</span><span class="o">(</span><span class="n">ikm</span><span class="o">)</span>
+            <span class="o">.</span><span class="na">addSalt</span><span class="o">(</span><span class="n">salt</span><span class="o">)</span>
+            <span class="o">.</span><span class="na">thenExpand</span><span class="o">(</span><span class="n">info</span><span class="o">,</span> <span class="mi">32</span><span class="o">);</span>
+
+    <span class="nc">SecretKey</span> <span class="n">cleHMAC</span> <span class="o">=</span> <span class="n">hkdf</span><span class="o">.</span><span class="na">deriveKey</span><span class="o">(</span><span class="s">"HmacSHA256"</span><span class="o">,</span> <span class="n">params</span><span class="o">);</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Cle privee HMAC   = "</span> <span class="o">+</span> <span class="nc">HexFormat</span><span class="o">.</span><span class="na">of</span><span class="o">().</span><span class="na">formatHex</span><span class="o">(</span><span class="n">cleHMAC</span><span class="o">.</span><span class="na">getEncoded</span><span class="o">()));</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainKeyDerivationFunction</code> pour vérifier l&#8217;affichage de la méthode <code>genererClesPrives()</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Generer cles prives
+A partir du mot de passe : phrase secrète
+Avec le sel : 3381b1dfdae9c66bda1e94814cb8d0e2a4388e2de167ca9ded12686c59faec88
+Cle privee AES    = 763c80fb2d0f91c172242f9d7a1bae5186a0b18fcb3b819f61869f5781f26dce
+Cle privee HMAC   = 94d4a334eac43d90fdcfb45997110027fef00048ce94d187a099d72aad421231</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_la_génération_dun_tableau_doctets"><a class="anchor" href="#_la_génération_dun_tableau_doctets"></a>1.3. La génération d&#8217;un tableau d&#8217;octets</h5>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br></p>
+</div>
+<div class="paragraph">
+<p>Dans la classe <code>fr.sciam.workshop.javase.kdf.MainKeyDerivationFunction</code>, compléter la méthode <code>genererClesPrives()</code> pour générer un tableau de 16 octets toujours à partir du même mot de passe et du même sel, en utilisant l&#8217;algorithme HKDF :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">    <span class="c1">// génération d'octets dérivés</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="nc">HKDFParameterSpec</span><span class="o">.</span><span class="na">ofExtract</span><span class="o">()</span>
+        <span class="o">.</span><span class="na">addIKM</span><span class="o">(</span><span class="n">ikm</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">addSalt</span><span class="o">(</span><span class="n">salt</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">thenExpand</span><span class="o">(</span><span class="s">"session-id"</span><span class="o">.</span><span class="na">getBytes</span><span class="o">(),</span> <span class="mi">16</span><span class="o">);</span>
+
+    <span class="kt">byte</span><span class="o">[]</span> <span class="n">sessionId</span> <span class="o">=</span> <span class="n">hkdf</span><span class="o">.</span><span class="na">deriveData</span><span class="o">(</span><span class="n">params</span><span class="o">);</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Octets derives    = "</span> <span class="o">+</span> <span class="nc">HexFormat</span><span class="o">.</span><span class="na">of</span><span class="o">().</span><span class="na">formatHex</span><span class="o">(</span><span class="n">sessionId</span><span class="o">));</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainKeyDerivationFunction</code> pour vérifier l&#8217;affichage de la méthode <code>genererClesPrives()</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Generer cles prives
+A partir du mot de passe : phrase secrète
+Avec le sel : 3381b1dfdae9c66bda1e94814cb8d0e2a4388e2de167ca9ded12686c59faec88
+Cle privee AES    = 763c80fb2d0f91c172242f9d7a1bae5186a0b18fcb3b819f61869f5781f26dce
+Cle privee HMAC   = 94d4a334eac43d90fdcfb45997110027fef00048ce94d187a099d72aad421231
+Octets derives    = 3559c04512ee7c1d0b3848733256ee04</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>&nbsp;</p>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p></p>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-06-29 11:08:48 +0200
+</div>
+</div>
+</body>
+</html>

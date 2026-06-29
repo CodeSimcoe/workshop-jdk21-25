@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<meta name="author" content="Par Clément de Tastes et J.M. Doudoux">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<title>Du JDK 21 au JDK 25</title>
+<link rel="stylesheet" href="./styles/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="./styles/rouge-github.css">
+<script src="script/clipboard.min.js"></script>
+
+<style>
+    .listingblock {
+        position: static;
+    }
+
+    .listingblock > .content {
+        position: relative;
+    }
+
+    /* Masque le badge langage natif Asciidoctor */
+    .listingblock code[data-lang]::before {
+        display: none !important;
+    }
+
+    .listingblock .clipboard {
+        position: absolute;
+        top: .65rem;
+        right: .75rem;
+        z-index: 20;
+
+        border: 1px solid #d5deea;
+        border-radius: .45rem;
+        padding: .35rem .55rem;
+
+        background: #ffffff;
+        color: #48627f;
+
+        font-size: .72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+
+        cursor: pointer;
+
+        transition:
+                background-color .15s ease,
+                border-color .15s ease,
+                color .15s ease;
+
+        min-width: 5rem;
+        text-align: center;
+
+        position: absolute;
+        overflow: hidden;
+    }
+
+    .listingblock .clipboard:hover {
+        background: #f3f7fb;
+    }
+
+    .listingblock .clipboard:active {
+        background: #e8f0fa;
+    }
+
+    /* Label initial (langue ou "Code") */
+    .listingblock .clipboard .label {
+        opacity: 1;
+        transition: opacity .15s ease;
+    }
+
+    /* Texte overlay (Copier / Copié) */
+    .listingblock .clipboard::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        color: #48627f;
+        opacity: 0;
+        transition: opacity .15s ease;
+    }
+
+    /* Hover : on remplace le texte */
+    .listingblock:hover .clipboard:not(.copied)::before {
+        content: "⧉ Copier";
+        opacity: 1;
+    }
+
+    .listingblock:hover .clipboard:not(.copied) .label {
+        opacity: 0;
+    }
+
+    /* État copié */
+    .listingblock .clipboard.copied {
+        border-color: #99f6e4;
+        background: #ecfdf5;
+    }
+
+    .listingblock .clipboard.copied::before {
+        content: "✓ Copié";
+        color: #0f766e;
+        opacity: 1;
+    }
+
+    .listingblock .clipboard.copied .label {
+        opacity: 0;
+    }
+</style>
+
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+
+        document.querySelectorAll('.listingblock').forEach(function (block) {
+
+            const pre = block.querySelector('pre');
+            if (!pre) return;
+
+            if (block.querySelector('.clipboard')) return;
+
+            const code = block.querySelector('code[data-lang]');
+            const lang = code?.dataset.lang?.toUpperCase();
+
+            if (!lang || lang === 'plain') {
+                return;
+            }
+
+            const button = document.createElement('button');
+            button.className = 'clipboard';
+            button.type = 'button';
+
+            button.innerHTML = `<span class="label">${lang || 'Code'}</span>`;
+
+            const content = block.querySelector('.content');
+            (content || block).appendChild(button);
+        });
+
+        const clipboard = new ClipboardJS('.clipboard', {
+            target: function (button) {
+                const block = button.closest('.listingblock');
+                return block.querySelector('pre code') || block.querySelector('pre');
+            }
+        });
+
+        clipboard.on('success', function (e) {
+            e.clearSelection();
+
+            e.trigger.classList.add('copied');
+
+            setTimeout(function () {
+                e.trigger.classList.remove('copied');
+            }, 1600);
+        });
+
+        clipboard.on('error', function (e) {
+            console.error('Erreur de copie :', e);
+        });
+    });
+</script>
+</head>
+<body id="partie1" class="book toc2 toc-left">
+<div id="header">
+<h1>Du JDK 21 au JDK 25</h1>
+<div class="details">
+<span id="author" class="author">Par Clément de Tastes et J.M. Doudoux</span><br>
+<span id="revnumber">version 2026.1,</span>
+<span id="revdate">2026-06-29</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table des matières</div>
+<p><span class="toc-root"><a href="index.html">Du JDK 21 au JDK 25</a></span></p><ul class="sectlevel1">
+<li><a href="introduction.html">1. Introduction</a>
+</li>
+<li><a href="requis.html">2. Les requis</a>
+</li>
+<li><a href="deroulement.html">3. Le déroulement du workshop</a>
+</li>
+<li><a href="partie1.html"><span class="toc-current">4. Partie 1 : les évolutions dans la syntaxe</span></a>
+<ul class="sectlevel2">
+<li><a href="partie1.html#_les_switch_expressions_et_la_gestion_de_types">4.1. Les Switch expressions et la gestion de types</a>
+</li>
+<li><a href="partie1.html#_le_pattern_matching">4.2. Le Pattern matching</a>
+<ul class="sectlevel3">
+<li><a href="partie1.html#record-patterns">4.2.1. Lab : les Record Patterns</a>
+</li>
+<li><a href="partie1.html#pattern-matching-switch">4.2.2. Lab : le Pattern Matching for switch</a>
+</li>
+<li><a href="partie1.html#primitive-patterns">4.2.3. Lab : les Primitive Types in Patterns, instanceof, and switch</a>
+</li>
+</ul>
+</li>
+<li><a href="partie1.html#_les_autres_évolutions_syntaxiques">4.3. Les autres évolutions syntaxiques</a>
+<ul class="sectlevel3">
+<li><a href="partie1.html#unnamed-variables-patterns">4.3.1. Lab : les Unnamed Variables &amp; Patterns</a>
+</li>
+<li><a href="partie1.html#_lab_les_flexible_constructor_bodies">4.3.2. Lab : les Flexible Constructor Bodies</a>
+</li>
+<li><a href="partie1.html#compact-source-files">4.3.3. Lab : les Compact Source Files and Instance Main Methods</a>
+</li>
+<li><a href="partie1.html#import-module">4.3.4. Lab : l&#8217;import de modules</a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a href="partie2.html">5. Partie 2 : les évolutions dans les API</a>
+</li>
+<li><a href="partie3.html">6. Partie 3 : l&#8217;outillage du JDK</a>
+</li>
+<li><a href="conclusion.html">7. Conclusion</a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect1">
+<h2 id="partie1"><a class="anchor" href="#partie1"></a>4. Partie 1 : les évolutions dans la syntaxe</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Cette partie propose plusieurs labs pour mettre en œuvre les évolutions syntaxiques, principalement issues des travaux du projet <a href="https://openjdk.org/projects/amber/">Amber</a> d&#8217;OpenJDK.</p>
+</div>
+<div class="sect2">
+<h3 id="_les_switch_expressions_et_la_gestion_de_types"><a class="anchor" href="#_les_switch_expressions_et_la_gestion_de_types"></a>4.1. Les Switch expressions et la gestion de types</h3>
+<div class="paragraph">
+<p>Plusieurs évolutions de la syntaxe concernent la syntaxe et l&#8217;utilisation de l&#8217;instruction <code>switch</code> et la gestion de types.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_le_pattern_matching"><a class="anchor" href="#_le_pattern_matching"></a>4.2. Le Pattern matching</h3>
+<div class="paragraph">
+<p>Plusieurs évolutions de la syntaxe concernent la mise en œuvre du pattern matching.</p>
+</div>
+<div class="sect3">
+<h4 id="record-patterns"><a class="anchor" href="#record-patterns"></a>4.2.1. Lab : les Record Patterns</h4>
+<div class="paragraph">
+<p>Le but est d&#8217;ajouter un nouveau pattern utilisable dans le pattern matching : le record pattern permettant de déconstruire les valeurs d&#8217;un record. Ce mécanisme permet d&#8217;affecter dans des variables les valeurs des composants du record.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 19 <a href="https://openjdk.org/jeps/405">JEP 405</a>. Standard en Java 21</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/440">440: Record Patterns</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="_le_record_pattern_avec_instanceof"><a class="anchor" href="#_le_record_pattern_avec_instanceof"></a>4.2.1.1. Le record pattern avec <code>instanceof</code></h5>
+<div class="paragraph">
+<p>Un record pattern est utilisable dans le pattern matching avec une instruction <code>instanceof</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="n">record</span> <span class="nf">Utilisateur</span><span class="o">(</span><span class="nc">String</span> <span class="n">prenom</span><span class="o">,</span> <span class="nc">String</span> <span class="n">nom</span><span class="o">)</span> <span class="o">{}</span>
+<span class="nc">Object</span> <span class="n">obj</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">Utilisateur</span><span class="o">(</span><span class="s">"John"</span><span class="o">,</span> <span class="s">"Doe"</span><span class="o">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est possible d&#8217;utiliser le type pattern pour vérifier le type d&#8217;un record et l&#8217;assigner à une variable s&#8217;il correspond. On peut alors invoquer les accesseurs sur les composants du record.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="k">if</span> <span class="o">(</span><span class="n">obj</span> <span class="k">instanceof</span> <span class="nc">Utilisateur</span> <span class="n">utilisateur</span><span class="o">)</span> <span class="o">{</span>
+  <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Utilisateur : "</span> <span class="o">+</span> <span class="n">utilisateur</span><span class="o">.</span><span class="na">prenom</span><span class="o">()</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">utilisateur</span><span class="o">.</span><span class="na">nom</span><span class="o">());</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Le code peut être réécrit en utilisant un record pattern dont la syntaxe est le type du record suivi de la définition de ses composants.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="k">if</span> <span class="o">(</span><span class="n">obj</span> <span class="k">instanceof</span> <span class="nf">Utilisateur</span><span class="o">(</span><span class="nc">String</span> <span class="n">prenom</span><span class="o">,</span> <span class="nc">String</span> <span class="n">nom</span><span class="o">))</span> <span class="o">{</span>
+  <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Utilisateur : "</span> <span class="o">+</span> <span class="n">prenom</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Dans l&#8217;exemple ci-dessus, <code>Utilisateur(String prenom, String nom)</code> est un record pattern.
+Le pattern fait la correspondance avec un type qui est un record et si elle réussit alors les variables définies dans le pattern sont initialisées avec celles résultant de l&#8217;invocation des accesseurs correspondants sur l&#8217;instance du record.
+Ces traitements correspondent à une forme de déconstruction du record.</p>
+</div>
+<div class="paragraph">
+<p>Il est alors possible d&#8217;accéder directement à l&#8217;état des composants du record via des variables définies dans le pattern.
+Cela réduit et simplifie le code nécessaire sans nuire à la lisibilité.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Dans la classe <code>fr.sciam.workshop.javase.recordpattern.MainRecordPattern</code>, compléter la méthode <code>afficherHeros()</code> afin d&#8217;utiliser un record pattern pour obtenir les <code>prenom</code>, <code>nom</code> et <code>univers</code> de l&#8217;instance passée en paramètre si elle est de type <code>Heros</code>. Puis afficher ces valeurs dans la console.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficherHeros</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Heros</span><span class="o">(</span><span class="nc">String</span> <span class="n">prenom</span><span class="o">,</span> <span class="nc">String</span> <span class="n">nom</span><span class="o">,</span> <span class="nc">Univers</span> <span class="n">univers</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Héros : "</span> <span class="o">+</span> <span class="n">prenom</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Univers : "</span> <span class="o">+</span> <span class="n">univers</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Afficher Héros
+Héros : Bilbon Sacquet
+Univers : Univers[nom=Le seigneur des anneaux, type=FANTAISIE]</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Le nom des composants n&#8217;a pas l&#8217;obligation d&#8217;être identique à celui utilisé dans la définition du record : seuls l&#8217;ordre et le type des composants doivent être respectés.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la méthode <code>afficherHeros()</code> pour utiliser des noms de composants différents de celui du record <code>Heros</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficherHeros</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Heros</span><span class="o">(</span><span class="nc">String</span> <span class="n">p</span><span class="o">,</span> <span class="nc">String</span> <span class="n">n</span><span class="o">,</span> <span class="nc">Univers</span> <span class="n">u</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Héros : "</span> <span class="o">+</span> <span class="n">p</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">n</span><span class="o">);</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Univers : "</span> <span class="o">+</span> <span class="n">u</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient le même résultat :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Afficher Héros
+Héros : Bilbon Sacquet
+Univers : Univers[nom=Le seigneur des anneaux, type=FANTAISIE]</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est également possible d&#8217;utiliser l&#8217;inférence de type avec <code>var</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier à nouveau la méthode <code>afficherHeros()</code> pour utiliser l&#8217;inférence de type avec <code>var</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficherHeros</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Heros</span><span class="o">(</span><span class="kt">var</span> <span class="n">p</span><span class="o">,</span> <span class="kt">var</span> <span class="n">n</span><span class="o">,</span> <span class="kt">var</span> <span class="n">u</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Héros : "</span> <span class="o">+</span> <span class="n">p</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">n</span><span class="o">);</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Univers : "</span> <span class="o">+</span> <span class="n">u</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient encore le même résultat :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Afficher Héros
+Héros : Bilbon Sacquet
+Univers : Univers[nom=Le seigneur des anneaux, type=FANTAISIE]</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Les record patterns peuvent être imbriqués pour permettre d&#8217;exploiter facilement les valeurs de records encapsulés dans d&#8217;autres records.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier à nouveau la méthode <code>afficherHeros()</code> pour déconstruire le record <code>Univers</code> encapsulé dans <code>Heros</code>. Afficher les valeurs des composants d'<code>Univers</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficherHeros</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Heros</span><span class="o">(</span><span class="kt">var</span> <span class="n">p</span><span class="o">,</span> <span class="kt">var</span> <span class="n">n</span><span class="o">,</span> <span class="nc">Univers</span><span class="o">(</span><span class="nc">String</span> <span class="n">titre</span><span class="o">,</span> <span class="nc">Type</span> <span class="n">type</span><span class="o">)))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Héros : "</span> <span class="o">+</span> <span class="n">p</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">n</span><span class="o">);</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Univers : "</span> <span class="o">+</span> <span class="n">titre</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">type</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Afficher Héros
+Héros : Bilbon Sacquet
+Univers : Le seigneur des anneaux FANTAISIE</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+La valeur <code>null</code> ne correspond à aucun record pattern.
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect4">
+<h5 id="record-patterns-switch"><a class="anchor" href="#record-patterns-switch"></a>4.2.1.2. Le record pattern avec <code>switch</code></h5>
+<div class="paragraph">
+<p>Un record pattern est utilisable dans le pattern matching avec une instruction <code>switch</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>utiliserSwitch()</code> en utilisant une instruction <code>switch</code>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Dans le cas d&#8217;un objet de type <code>Heros</code>, afficher le <code>prenom</code> et le <code>nom</code>.</p>
+</li>
+<li>
+<p>Dans le cas d&#8217;un objet de type <code>Univers</code>, afficher le <code>titre</code> et le <code>type</code>.</p>
+</li>
+<li>
+<p>Dans les autres cas, afficher un message alternatif.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserSwitch</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nf">Heros</span><span class="o">(</span><span class="nc">String</span> <span class="n">prenom</span><span class="o">,</span> <span class="nc">String</span> <span class="n">nom</span><span class="o">,</span> <span class="nc">Univers</span> <span class="n">univers</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">prenom</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nf">Univers</span><span class="o">(</span><span class="nc">String</span> <span class="n">titre</span><span class="o">,</span> <span class="nc">Type</span> <span class="n">type</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">titre</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">type</span><span class="o">);</span>
+      <span class="k">case</span> <span class="kc">null</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Paramètre null"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Type non supporté : "</span> <span class="o">+</span> <span class="n">objet</span><span class="o">.</span><span class="na">getClass</span><span class="o">());</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Utiliser switch
+Bilbon Sacquet
+Le seigneur des anneaux FANTAISIE
+Type non supporté : class java.lang.Integer</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_le_record_pattern_avec_les_types_génériques"><a class="anchor" href="#_le_record_pattern_avec_les_types_génériques"></a>4.2.1.3. Le record pattern avec les types génériques</h5>
+<div class="paragraph">
+<p>L&#8217;inférence des types d&#8217;arguments génériques dans les record patterns est supportée.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>utiliserGeneriques()</code> en testant le type du paramètre <code>objet</code> :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>S&#8217;il est de type <code>Quete&lt;Heros&gt;</code>, afficher <code>prenom</code> et <code>nom</code> du <code>Heros</code> déconstruit.</p>
+</li>
+<li>
+<p>S&#8217;il est de type <code>Quete&lt;String&gt;</code> afficher la chaîne de caractères.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserGeneriques</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Quete</span><span class="o">(</span><span class="nc">Heros</span><span class="o">(</span><span class="nc">String</span> <span class="n">prenom</span><span class="o">,</span> <span class="nc">String</span> <span class="n">nom</span><span class="o">,</span> <span class="nc">Univers</span> <span class="n">univers</span><span class="o">)))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">prenom</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+    <span class="o">}</span>
+
+    <span class="k">if</span> <span class="o">(</span><span class="n">objet</span> <span class="k">instanceof</span> <span class="nf">Quete</span><span class="o">(</span><span class="nc">String</span> <span class="n">valeur</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">valeur</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainRecordPattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Utiliser génériques
+Bilbon Sacquet
+Anneau unique</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="pattern-matching-switch"><a class="anchor" href="#pattern-matching-switch"></a>4.2.2. Lab : le Pattern Matching for switch</h4>
+<div class="paragraph">
+<p>Le Pattern Matching for switch a pour but d&#8217;enrichir le langage Java en permettant l&#8217;utilisation du pattern matching dans des instructions <code>switch</code>.
+Cela permet de tester si une expression correspond à un certain nombre de motifs et d&#8217;effectuer une action selon les cas rencontrés, de sorte que les requêtes complexes orientées données puissent être exprimées de manière concise et sûre.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 17 <a href="https://openjdk.org/jeps/406">JEP 406</a>. Standard en Java 21</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/441">441: Pattern Matching for switch</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>&nbsp;</p>
+</div>
+<div class="sect4">
+<h5 id="_les_patterns_utilisables"><a class="anchor" href="#_les_patterns_utilisables"></a>4.2.2.1. Les patterns utilisables</h5>
+<div class="paragraph">
+<p>Plusieurs patterns sont utilisables dans une instruction <code>switch</code> : Type Pattern et Record Pattern.</p>
+</div>
+<div class="sect5">
+<h6 id="_le_type_pattern"><a class="anchor" href="#_le_type_pattern"></a>4.2.2.1.1. Le Type Pattern</h6>
+<div class="paragraph">
+<p>Ce pattern permet de tester la correspondance de type.
+La syntaxe dans un <code>case</code> est la suivante :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="k">case</span> <span class="nc">Type</span> <span class="nl">variable:</span>
+  <span class="c1">// instruction</span>
+  <span class="k">break</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ou</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="k">case</span> <span class="nc">Type</span> <span class="n">variable</span> <span class="o">-&gt;</span> <span class="cm">/* instruction */</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Exécuter la classe <code>MainPatternMatchingSwitch</code> du package <code>fr.sciam.workshop.javase.pmswitch</code>.
+Vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Formatter nombres
+entier : 2024
+long : 10000000000
+flottant : 123,000000
+double : 1,618034
+inconnu : java.math.BigDecimal</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Toujours dans la classe <code>MainPatternMatchingSwitch</code>, refactorer la méthode <code>formatterNombre()</code> pour utiliser une instruction <code>switch</code> plutôt que la séquence <code>if</code> / <code>else if</code> / <code>else</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="nc">String</span> <span class="nf">formatterNombre</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+
+    <span class="nc">String</span> <span class="n">resultat</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">String</span><span class="o">.</span><span class="na">format</span><span class="o">(</span><span class="s">"entier : %d"</span><span class="o">,</span> <span class="n">i</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Long</span> <span class="n">l</span> <span class="o">-&gt;</span> <span class="nc">String</span><span class="o">.</span><span class="na">format</span><span class="o">(</span><span class="s">"long : %d"</span><span class="o">,</span> <span class="n">l</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Float</span> <span class="n">f</span> <span class="o">-&gt;</span> <span class="nc">String</span><span class="o">.</span><span class="na">format</span><span class="o">(</span><span class="s">"flottant : %f"</span><span class="o">,</span> <span class="n">f</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Double</span> <span class="n">d</span> <span class="o">-&gt;</span> <span class="nc">String</span><span class="o">.</span><span class="na">format</span><span class="o">(</span><span class="s">"double : %f"</span><span class="o">,</span> <span class="n">d</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"inconnu : "</span> <span class="o">+</span> <span class="n">nombre</span><span class="o">.</span><span class="na">getClass</span><span class="o">().</span><span class="na">getName</span><span class="o">();</span>
+    <span class="o">};</span>
+
+    <span class="k">return</span> <span class="n">resultat</span><span class="o">;</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter à nouveau la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient le même résultat dans la console.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Formatter nombres
+entier : 2024
+long : 10000000000
+flottant : 123,000000
+double : 1,618034
+inconnu : java.math.BigDecimal</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_le_record_pattern"><a class="anchor" href="#_le_record_pattern"></a>4.2.2.1.2. Le Record Pattern</h6>
+<div class="paragraph">
+<p>Il est possible d&#8217;utiliser le Record Pattern dans une instruction <code>switch</code>.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Ce point est traité dans le lab <a href="partie1.html#record-patterns">les Records Patterns</a> et plus précisément dans cette <a href="partie1.html#record-patterns-switch">mise en pratique</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_lutilisation_dun_guarded_case_label"><a class="anchor" href="#_lutilisation_dun_guarded_case_label"></a>4.2.2.2. L&#8217;utilisation d&#8217;un guarded case label</h5>
+<div class="paragraph">
+<p>Il est possible de combiner un pattern et une expression booléenne représentant une condition via le nouveau mot clé contextuel <code>when</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Dans la méthode <code>analyserNombre()</code>, utiliser une instruction <code>switch</code> ainsi que des "guarded case label" pour afficher dans la console le paramètre <code>nombre</code> suivi de :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>"Grand entier" si <code>nombre</code> est de type <code>Integer</code> et supérieur à 1000,</p>
+</li>
+<li>
+<p>"Petit entier" si <code>nombre</code> est de type <code>Integer</code>,</p>
+</li>
+<li>
+<p>"Grand double" si <code>nombre</code> est de type <code>Double</code> et supérieur à 1000,</p>
+</li>
+<li>
+<p>"Petit double" si <code>nombre</code> est de type <code>Double</code>,</p>
+</li>
+<li>
+<p>"Autre" sinon.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">analyserNombre</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="n">message</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="n">when</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="mi">1_000</span> <span class="o">-&gt;</span> <span class="s">"Grand entier"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="s">"Petit entier"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Double</span> <span class="n">d</span> <span class="n">when</span> <span class="n">d</span> <span class="o">&gt;</span> <span class="mi">1_000</span> <span class="o">-&gt;</span> <span class="s">"Grand double"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Double</span> <span class="n">d</span> <span class="o">-&gt;</span> <span class="s">"Petit double"</span><span class="o">;</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"Autre"</span><span class="o">;</span>
+    <span class="o">};</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">nombre</span> <span class="o">+</span> <span class="s">" : "</span> <span class="o">+</span> <span class="n">message</span><span class="o">);</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Analyser nombre avec when
+5 : Petit entier
+10000 : Grand entier
+3.141592653589793 : Petit double
+1.0E9 : Grand double</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_la_dominance_des_patterns"><a class="anchor" href="#_la_dominance_des_patterns"></a>4.2.2.3. La dominance des patterns</h5>
+<div class="paragraph">
+<p>L&#8217;ordre des <code>case</code> avec pattern est important.
+En effet, si un <code>case</code> ne peut pas être atteint car un <code>case</code> qui le précède est plus général, alors on considère qu&#8217;il est "dominé" et l&#8217;erreur de compilation "Label is dominated by a preceding case label" est émise. Les patterns les plus restrictifs doivent donc être placés avant ceux qui le sont moins.
+Par exemple, <code>case CharSequence cs</code> domine <code>case String s</code> car <code>String</code> implémente <code>CharSequence</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Dans la méthode <code>analyserObjet()</code>, utiliser une instruction <code>switch</code> avec un Type Pattern <code>Number</code> qui précède un Type Pattern <code>Integer</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">analyserObjet</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="n">information</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Number</span> <span class="n">nombre</span> <span class="o">-&gt;</span> <span class="s">"Nombre"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="s">"Entier"</span><span class="o">;</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"Autre"</span><span class="o">;</span>
+    <span class="o">};</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">information</span><span class="o">);</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;on obtient l&#8217;erreur de compilation :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Label is dominated by a preceding case label 'Number nombre'</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>sur la ligne :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="s">"Entier"</span><span class="o">;</span></code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est donc nécessaire de respecter l&#8217;ordre des patterns par dominance.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Corriger le code de la méthode <code>analyserObjet()</code> en déplaçant le <code>case Integer i</code> afin que le code compile.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">analyserObjet</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="n">information</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="s">"Entier"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Number</span> <span class="n">nombre</span> <span class="o">-&gt;</span> <span class="s">"Nombre"</span><span class="o">;</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"Autre"</span><span class="o">;</span>
+    <span class="o">};</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">information</span><span class="o">);</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Analyser objet
+Autre
+Entier
+Nombre</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>La dominance concerne également l&#8217;utilisation des "guarded case label" avec <code>when</code>.
+Un "guarded case label" peut être dominé par le même <code>case</code> pattern sans condition.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Toujours dans la méthode <code>analyserObjet()</code> ajouter un <code>case</code> pour traiter le cas spécifique d&#8217;un <code>Integer</code> négatif, après le <code>case Integer i</code> existant.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">analyserObjet</span><span class="o">(</span><span class="nc">Object</span> <span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="n">information</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">objet</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="s">"Entier"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="n">when</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="o">-&gt;</span> <span class="s">"Entier négatif"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">Number</span> <span class="n">nombre</span> <span class="o">-&gt;</span> <span class="s">"Nombre"</span><span class="o">;</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"Autre"</span><span class="o">;</span>
+    <span class="o">};</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">information</span><span class="o">);</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;on obtient l&#8217;erreur de compilation :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Label is dominated by a preceding case label 'Integer i'</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Déplacer ensuite ce <code>case</code> afin qu&#8217;il soit positionné avant le <code>case Integer i</code> et vérifier que le code compile à nouveau.</p>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Analyser objet
+Autre
+Entier négatif
+Nombre</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_lexhaustivité_des_cas"><a class="anchor" href="#_lexhaustivité_des_cas"></a>4.2.2.4. L&#8217;exhaustivité des cas</h5>
+<div class="paragraph">
+<p>Le pattern matching dans une instruction <code>switch</code> impose que l&#8217;exhaustivité des cas soit couverte.
+Pour cela, deux cas de figure s&#8217;offrent à nous :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>pour un type scellé, les types de la clause <code>permits</code> doivent être couverts,</p>
+</li>
+<li>
+<p>ou bien il doit y avoir un (et un seul) cas "match all" : soit <code>default</code> soit un type pattern qui correspond de manière inconditionnelle à l&#8217;expression du sélecteur.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Cela est vérifié :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>par le compilateur : une erreur est levée si l&#8217;exhaustivité n&#8217;est pas assurée,</p>
+</li>
+<li>
+<p>au runtime par la JVM : une <code>MatchException</code> est levée. Cela peut se produire lorsqu&#8217;une classe contenant une expression ou une instruction <code>switch</code> exhaustive a été compilée, mais qu&#8217;une hiérarchie scellée utilisée a été modifiée ultérieurement et recompilée.</p>
+</li>
+</ul>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>verifierExhaustivite()</code> en ajoutant une instruction <code>switch</code> qui ne couvre que le type pattern <code>Integer</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierExhaustivite</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater que l&#8217;erreur de compilation "'switch' statement does not cover all possible input values" est levée.</p>
+</div>
+<div class="paragraph">
+<p>Ajouter le Type Pattern inconditionnel <code>Number</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierExhaustivite</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Number</span> <span class="n">n</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Nombre"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater que le code compile et exécuter la classe <code>MainPatternMatchingSwitch</code> pour vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Vérifier exhaustivité
+Entier</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Ajouter le cas <code>default</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierExhaustivite</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Number</span> <span class="n">n</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Nombre"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Défaut"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater que l&#8217;erreur de compilation "'switch' has both an unconditional pattern and a default label" est levée.</p>
+</div>
+<div class="paragraph">
+<p>Enfin, supprimer le cas <code>default</code> afin que le code compile à nouveau.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_la_valeur_null"><a class="anchor" href="#_la_valeur_null"></a>4.2.2.5. La valeur <code>null</code></h5>
+<div class="paragraph">
+<p>Historiquement, les instructions et expressions de type <code>switch</code> lèvent une <code>NullPointerException</code> si l&#8217;expression du sélecteur vaut <code>null</code>, nécessitant ainsi de tester la nullité au préalable, en dehors du <code>switch</code> pour s&#8217;en prémunir.</p>
+</div>
+<div class="paragraph">
+<p>Il est désormais possible de définir un <code>case null</code> dont le contenu sera exécuté sans lever de <code>NullPointerException</code>.
+Pour des raisons de compatibilité, s&#8217;il n&#8217;est pas présent et que l&#8217;expression du sélecteur est <code>null</code>, une <code>NullPointerException</code> sera toujours levée.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>utiliserSwitchAvecNull()</code> afin d&#8217;afficher en fonction du paramètre <code>nombre</code> :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>"Entier" s&#8217;il est de type <code>Integer</code></p>
+</li>
+<li>
+<p>"null" s&#8217;il est <code>null</code></p>
+</li>
+<li>
+<p>"défaut" sinon</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserSwitchAvecNull</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="kc">null</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"null"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"défaut"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Utiliser switch avec null
+null
+Entier</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il n&#8217;est pas possible de combiner <code>null</code> avec autre chose que <code>default</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier à nouveau la méthode <code>utiliserSwitchAvecNull()</code> pour tenter de combiner le Type Pattern <code>Double</code> avec <code>null</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserSwitchAvecNull</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Double</span> <span class="n">d</span><span class="o">,</span> <span class="kc">null</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"null"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"défaut"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;on obtient l&#8217;erreur de compilation suivante :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Invalid case label combination: 'null' can only be used as a single case label or paired only with 'default'</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Supprimer la ligne qui est en erreur et combiner les cas <code>null</code> et <code>default</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserSwitchAvecNull</span><span class="o">(</span><span class="nc">Number</span> <span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">nombre</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Integer</span> <span class="n">i</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="kc">null</span><span class="o">,</span> <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"null ou défaut"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Utiliser switch avec null
+null ou défaut
+Entier</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_constantes_dénumération_qualifiées"><a class="anchor" href="#_les_constantes_dénumération_qualifiées"></a>4.2.2.6. Les constantes d&#8217;énumération qualifiées</h5>
+<div class="paragraph">
+<p>Il est désormais possible d&#8217;utiliser des constantes d&#8217;énumérations qualifiées, ceci afin d&#8217;éviter de devoir recourir à un "guarded case label".
+Cela permet au sein d&#8217;un même <code>switch</code> de tester l&#8217;expression du sélecteur avec différents types d&#8217;énumérations.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Consulter l&#8217;interface <code>Vehicule</code>, les <code>enum</code> <code>VehiculeAerien</code> et <code>VehiculeTerrestre</code>, et la classe <code>VehiculePrototype</code>.</p>
+</div>
+<div class="paragraph">
+<p>Compléter la méthode <code>analyserVehicule()</code> afin de tester si le paramètre <code>vehicule</code> correspond à :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>VehiculeAerien.AVION</code></p>
+</li>
+<li>
+<p><code>VehiculeAerien.MONGOLFIERE</code></p>
+</li>
+<li>
+<p><code>VehiculeTerrestre.VOITURE</code></p>
+</li>
+<li>
+<p><code>VehiculeTerrestre.TRAIN</code></p>
+</li>
+<li>
+<p><code>VehiculePrototype</code></p>
+</li>
+<li>
+<p>autre chose</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Afficher pour chaque cas un message unique.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">analyserVehicule</span><span class="o">(</span><span class="nc">Vehicule</span> <span class="n">vehicule</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="n">message</span> <span class="o">=</span> <span class="k">switch</span> <span class="o">(</span><span class="n">vehicule</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">VehiculeAerien</span><span class="o">.</span><span class="na">AVION</span> <span class="o">-&gt;</span> <span class="s">"Avion"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">VehiculeAerien</span><span class="o">.</span><span class="na">MONGOLFIERE</span> <span class="o">-&gt;</span> <span class="s">"Montgolfière"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">VehiculeTerrestre</span><span class="o">.</span><span class="na">VOITURE</span> <span class="o">-&gt;</span> <span class="s">"Voiture"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">VehiculeTerrestre</span><span class="o">.</span><span class="na">TRAIN</span> <span class="o">-&gt;</span> <span class="s">"Train"</span><span class="o">;</span>
+      <span class="k">case</span> <span class="nc">VehiculePrototype</span> <span class="n">vp</span> <span class="o">-&gt;</span> <span class="s">"Véhicule"</span><span class="o">;</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="s">"Autre véhicule"</span><span class="o">;</span>
+    <span class="o">};</span>
+
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">message</span><span class="o">);</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPatternMatchingSwitch</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Analyser véhicule
+Avion
+Montgolfière
+Voiture
+Train
+Véhicule
+Autre véhicule</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="primitive-patterns"><a class="anchor" href="#primitive-patterns"></a>4.2.3. Lab : les Primitive Types in Patterns, instanceof, and switch</h4>
+<div class="paragraph">
+<p>Jusqu&#8217;à présent, le pattern matching et l&#8217;opérateur <code>instanceof</code> ne s&#8217;appliquaient qu&#8217;aux types objets, tandis que l&#8217;instruction <code>switch</code> ne prenait en charge les types primitifs que de manière partielle.</p>
+</div>
+<div class="paragraph">
+<p>Le but de cette évolution est d&#8217;améliorer le pattern matching en autorisant les types primitifs dans tous les contextes de pattern, et étendre <code>instanceof</code> ainsi que <code>switch</code> pour fonctionner avec tous les types primitifs.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Le pattern matching avec <code>instanceof</code> et <code>switch</code> sont abordés dans les labs :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="lab-pattern-matching-instanceof.html">Le Pattern Matching for instanceof</a></p>
+</li>
+<li>
+<p><a href="#">Le Pattern Matching for switch</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Avant de continuer, il est recommandé d&#8217;être familier avec ces sujets ou d&#8217;avoir préalablement réalisé les labs ci-dessus.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 23 <a href="https://openjdk.org/jeps/455">JEP 455</a><br>
+Seconde preview en Java 24 <a href="https://openjdk.org/jeps/488">JEP 488</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/507">507: Primitive Types in Patterns, instanceof, and switch (Third Preview)</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+En Java 25, cette fonctionnalité est <a href="deroulement.html#preview">en preview</a>.
+</td>
+</tr>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_le_pattern_matching_avec_instanceof"><a class="anchor" href="#_le_pattern_matching_avec_instanceof"></a>4.2.3.1. Le pattern matching avec <code>instanceof</code></h5>
+<div class="paragraph">
+<p>Jusque-là réservée aux types objets, l&#8217;opérateur <code>instanceof</code> est désormais applicable aux types primitifs.
+Si la valeur à gauche peut être convertie exactement en le type à droite, alors il est sûr de la caster vers ce type, et <code>instanceof</code> renvoie <code>true</code>.
+La conversion est dite exacte s&#8217;il n&#8217;y a pas de perte d&#8217;information lors de la transformation.</p>
+</div>
+<div class="paragraph">
+<p>Par exemple, <code>int 10</code> peut être converti vers un <code>byte</code>, mais pas <code>int 128</code>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Certaines conversions sont toujours vraies et cela est déterminé dès le moment de la compilation : <code>byte</code> vers <code>int</code>, <code>int</code> vers <code>long</code>, <code>float</code> vers <code>double</code>&#8230;&#8203;</p>
+</li>
+<li>
+<p>Les autres sont évaluées à l&#8217;exécution, comme <code>long</code> vers <code>int</code> par exemple, dont le résultat dépend de la valeur du <code>long</code> impliqué.</p>
+</li>
+</ul>
+</div>
+<div class="sect5">
+<h6 id="_lopérateur_instanceof_avec_les_entiers"><a class="anchor" href="#_lopérateur_instanceof_avec_les_entiers"></a>4.2.3.1.1. L&#8217;opérateur <code>instanceof</code> avec les entiers</h6>
+<div class="paragraph">
+<p>Lorsque seuls des nombres entiers sont impliqués, la conversion est exacte si l&#8217;on a égalité avec <code>==</code> vers le type casté.</p>
+</div>
+<div class="paragraph">
+<p>Par exemple, <code>128 instanceof byte</code> renvoie <code>false</code> car <code>128 != (byte) 128</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Dans la classe <code>fr.sciam.workshop.javase.primitivepattern.MainPrimitivePattern</code>, compléter la méthode <code>verifierLongAvecInstanceof()</code> afin de tester si le paramètre de type <code>long</code> peut être converti en <code>byte</code>, <code>short</code>, <code>char</code> ou en <code>int</code> de manière sûre avec <code>instanceof</code>.
+Afficher un message et la valeur dans chacun des cas.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierLongAvecInstanceof</span><span class="o">(</span><span class="kt">long</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">byte</span> <span class="n">b</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">b</span> <span class="o">+</span> <span class="s">" est un byte"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">char</span> <span class="n">c</span><span class="o">)</span> <span class="o">{</span>
+      <span class="c1">// On cast en int pour afficher la valeur numérique et non le caractère</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">((</span><span class="kt">int</span><span class="o">)</span> <span class="n">c</span> <span class="o">+</span> <span class="s">" est un char"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">short</span> <span class="n">s</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">s</span> <span class="o">+</span> <span class="s">" est un short"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">int</span> <span class="n">i</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">i</span> <span class="o">+</span> <span class="s">" est un int"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPrimitivePattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Vérifier long avec instanceof
+85 est un byte
+85 est un char
+85 est un short
+85 est un int
+
+999 est un char
+999 est un short
+999 est un int
+
+-128 est un byte
+-128 est un short
+-128 est un int
+
+40000 est un char
+40000 est un int</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect5">
+<h6 id="_lopérateur_instanceof_avec_les_flottants"><a class="anchor" href="#_lopérateur_instanceof_avec_les_flottants"></a>4.2.3.1.2. L&#8217;opérateur <code>instanceof</code> avec les flottants</h6>
+<div class="paragraph">
+<p>Lorsqu&#8217;un flottant est impliqué, la conversion est exacte si l&#8217;on a équivalence dans la représentation (au sens de la norme IEEE 754), résultat qui peut être obtenu avec <code>Double::compare</code> ou <code>Double::doubleToLongBits</code> par exemple.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>verifierDoubleAvecInstanceof()</code> afin de tester si le paramètre de type <code>double</code> peut être converti en <code>long</code>, <code>int</code> ou en <code>float</code> de manière sûre avec <code>instanceof</code>.
+Afficher un message et la valeur dans chacun des cas.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierDoubleAvecInstanceof</span><span class="o">(</span><span class="kt">double</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">long</span> <span class="n">l</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">l</span> <span class="o">+</span> <span class="s">" est un long"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">int</span> <span class="n">i</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">i</span> <span class="o">+</span> <span class="s">" est un int"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">float</span> <span class="n">f</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">f</span> <span class="o">+</span> <span class="s">" est un float"</span><span class="o">);</span>
+    <span class="o">}</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="k">instanceof</span> <span class="kt">double</span> <span class="n">d</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">d</span> <span class="o">+</span> <span class="s">" est un double"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPrimitivePattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Vérifier double avec instanceof
+100 est un long
+100 est un int
+100.0 est un float
+100.0 est un double
+
+10000000000000000 est un long
+1.0E16 est un double
+
+3.14 est un double
+
+-0.0 est un float
+-0.0 est un double
+
+NaN est un float
+NaN est un double</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_types_primitifs_avec_linstruction_switch"><a class="anchor" href="#_les_types_primitifs_avec_linstruction_switch"></a>4.2.3.2. Les types primitifs avec l&#8217;instruction <code>switch</code></h5>
+<div class="paragraph">
+<p>Il est désormais possible d&#8217;utiliser <code>switch</code> avec <code>long</code>, <code>float</code>, <code>double</code>, et <code>boolean</code> ainsi que leurs wrappers correspondants.
+Deux restrictions s&#8217;imposent néanmoins :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Si l&#8217;expression dans le <code>switch</code> est de l&#8217;un de ces types, alors les constantes des <code>case</code> doivent être du même type, ou du wrapper correspondant. Par exemple, si l&#8217;expression est de type <code>float</code> ou <code>Float</code>, les valeurs des <code>case</code> doivent aussi être des <code>float</code>.</p>
+</li>
+<li>
+<p>Le <code>switch</code> doit être exhaustif, soit avec un <code>default</code>, soit avec un primitive type pattern englobant tel que <code>case float f</code>.</p>
+</li>
+</ul>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>verifierFlottantAvecSwitch()</code> afin de tester si le <code>float</code> passé en paramètre :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>vaut <code>0f</code></p>
+</li>
+<li>
+<p>vaut PI <code>3.14f</code></p>
+</li>
+<li>
+<p>vaut le nombre d&#8217;or <code>1.618f</code></p>
+</li>
+<li>
+<p>ou bien est une autre valeur</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Pour chaque cas, afficher un message dans la console.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierFlottantAvecSwitch</span><span class="o">(</span><span class="kt">float</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">print</span><span class="o">(</span><span class="s">"Test de "</span> <span class="o">+</span> <span class="n">valeur</span> <span class="o">+</span> <span class="s">" : "</span><span class="o">);</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="mi">0</span><span class="n">f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"zéro"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="mf">3.14f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"PI"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="mf">1.618f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"le nombre d'or"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"autre flottant"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPrimitivePattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Vérifier flottant avec switch
+Test de 0.0 : zéro
+Test de 3.14 : PI
+Test de 1.618 : le nombre d'or
+Test de -0.822 : autre flottant
+Test de 100.0 : autre flottant</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>La possibilité d&#8217;appliquer une clause <code>when</code> (<em>guarded case label</em>) sur un <code>case</code> est valide, en respectant la dominance des patterns.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la méthode <code>switchFlottant()</code> afin de tester également les cas suivants pour le <code>float</code> passé en paramètre :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>est un entier</p>
+</li>
+<li>
+<p>est un flottant négatif</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">verifierFlottantAvecSwitch</span><span class="o">(</span><span class="kt">float</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">print</span><span class="o">(</span><span class="s">"Test de "</span> <span class="o">+</span> <span class="n">valeur</span> <span class="o">+</span> <span class="s">" : "</span><span class="o">);</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="mi">0</span><span class="n">f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"zéro"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="mf">3.14f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"PI"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="mf">1.618f</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"le nombre d'or"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="kt">int</span> <span class="n">_</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"nombre entier"</span><span class="o">);</span>
+      <span class="k">case</span> <span class="kt">float</span> <span class="n">f</span> <span class="n">when</span> <span class="n">f</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"flottant négatif"</span><span class="o">);</span>
+      <span class="k">default</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"autre flottant"</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainPrimitivePattern</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Vérifier flottant avec switch
+Test de 0.0 : zéro
+Test de 3.14 : PI
+Test de 1.618 : le nombre d'or
+Test de -0.822 : flottant négatif
+Test de 100.0 : nombre entier</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_les_autres_évolutions_syntaxiques"><a class="anchor" href="#_les_autres_évolutions_syntaxiques"></a>4.3. Les autres évolutions syntaxiques</h3>
+<div class="paragraph">
+<p>Plusieurs évolutions de la syntaxe sont relatives à diverses fonctionnalités qui simplifient certaines portions de code.</p>
+</div>
+<div class="sect3">
+<h4 id="unnamed-variables-patterns"><a class="anchor" href="#unnamed-variables-patterns"></a>4.3.1. Lab : les Unnamed Variables &amp; Patterns</h4>
+<div class="paragraph">
+<p>Il est parfois nécessaire de définir des variables locales ou des patterns qui ne sont pas utilisés. Il arrive aussi parfois que certains patterns imbriqués dans un record pattern ne soient pas utilisés. Ces situations étaient ennuyeuses jusqu&#8217;à Java 21 car il fallait définir ces éléments en leur fournissant un nom qui idéalement exprime leur inutilité.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br></p>
+</div>
+<div class="paragraph">
+<p>Observer et exécuter la classe <code>fr.sciam.workshop.javase.unnamed.MainUnnamed</code> pour vérifier qu&#8217;elle affiche dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Variable sans nom
+traiter
+Fermeture de la ressource
+
+Variable de pattern sans nom
+Employe : Nom1
+
+Variable de pattern sans nom avec pattern matching
+fr.sciam.workshop.javase.unnamed.Cercle@1b701da1
+
+Pattern sans nom
+Employe : Nom1</pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 21 <a href="https://openjdk.org/jeps/443">JEP 443</a>. Standard en Java 22</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/456">456: Unnamed Variables &amp; Patterns</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A partir de Java 22, le langage Java est enrichi d&#8217;une syntaxe pour définir des variables ainsi que des motifs sans nom (Unnamed), qui peuvent être utilisés lorsque des déclarations de variables ou de patterns imbriqués qui peuvent être nécessaires mais ne sont jamais utilisés dans le code.</p>
+</div>
+<div class="paragraph">
+<p>La mise en œuvre syntaxique se fait en utilisant le 51<sup>eme</sup> mot clé réservé de Java, introduit en Java 9 : l&#8217;unique caractère <code>_</code> (underscore).</p>
+</div>
+<div class="paragraph">
+<p>Trois cas d&#8217;utilisation sont proposés :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Unnamed variable : pour une variable qui peut être initialisée mais non utilisée</p>
+</li>
+<li>
+<p>Unnamed pattern variable : pour une variable de pattern utilisable avec tous types de patterns</p>
+</li>
+<li>
+<p>Unnamed pattern : un pattern inconditionnel, qui ne correspond à rien, utilisable uniquement dans un pattern imbriqué à la place d&#8217;un type ou record pattern</p>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_les_variables_sans_nom_unnamed_variable"><a class="anchor" href="#_les_variables_sans_nom_unnamed_variable"></a>4.3.1.1. Les variables sans nom (Unnamed variable)</h5>
+<div class="paragraph">
+<p>Une variable sans nom est une variable qui peut être initialisée mais non utilisée dans :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Une variable locale dans un bloc</p>
+</li>
+<li>
+<p>Une ressource dans un try-with-resources</p>
+</li>
+<li>
+<p>L&#8217;en-tête d&#8217;une boucle <code>for</code> et <code>for</code> améliorée</p>
+</li>
+<li>
+<p>Une exception d&#8217;un bloc <code>catch</code></p>
+</li>
+<li>
+<p>Un paramètre formel d&#8217;une expression Lambda</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Comme elles ne peuvent pas être utilisées après leur déclaration, elles sont utilisables plusieurs fois dans la même portée.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la méthode <code>utiliserVariableSansNom()</code> de la classe <code>MainUnnamed</code> pour remplacer les variables <code>u</code>, <code>r</code>, <code>a</code>, <code>b</code>, et <code>t</code> par des variables sans nom  :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserVariableSansNom</span><span class="o">()</span> <span class="o">{</span>
+    <span class="k">try</span> <span class="o">(</span><span class="kt">var</span> <span class="n">_</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">UneRessource</span><span class="o">())</span> <span class="o">{</span>
+      <span class="kt">var</span> <span class="n">_</span> <span class="o">=</span> <span class="n">traiter</span><span class="o">((</span><span class="n">_</span><span class="o">,</span> <span class="n">_</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"traiter"</span><span class="o">),</span> <span class="kc">null</span><span class="o">,</span> <span class="kc">null</span><span class="o">);</span>
+    <span class="o">}</span>  <span class="k">catch</span> <span class="o">(</span><span class="nc">Throwable</span> <span class="n">_</span><span class="o">)</span> <span class="o">{</span> <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainUnnamed</code> pour vérifier que la méthode <code>utiliserVariableSansNom()</code> affiche toujours la même chose</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Variable sans nom
+traiter
+Fermeture de la ressource</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_variables_de_pattern_sans_nom_unnamed_pattern_variable"><a class="anchor" href="#_les_variables_de_pattern_sans_nom_unnamed_pattern_variable"></a>4.3.1.2. Les variables de pattern sans nom (Unnamed pattern variable)</h5>
+<div class="paragraph">
+<p>Une variable de pattern sans nom est utilisable avec tous types de patterns</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+cette section utilise un record pattern. Le lab <a href="partie1.html#record-patterns">les Record Patterns</a> détaille cette fonctionnalité.
+</td>
+</tr>
+</table>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la méthode <code>utiliserVariablePatternSansNom()</code> de la classe <code>MainUnnamed</code> pour remplacer les variables <code>prenom</code> et <code>grade</code> par des variables de pattern sans nom  :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserVariablePatternSansNom</span><span class="o">(</span><span class="nc">Object</span> <span class="n">o</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">o</span> <span class="k">instanceof</span> <span class="nf">Employe</span><span class="o">(</span><span class="kt">var</span> <span class="n">nom</span><span class="o">,</span> <span class="kt">var</span> <span class="n">_</span> <span class="o">,</span> <span class="kt">var</span> <span class="n">_</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Employe : "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainUnnamed</code> pour vérifier que la méthode <code>utiliserVariablePatternSansNom()</code> affiche toujours la même chose</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Variable de pattern sans nom
+Employe : Nom1</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_lutilisation_de_variables_de_pattern_sans_nom_avec_le_pattern_matching"><a class="anchor" href="#_lutilisation_de_variables_de_pattern_sans_nom_avec_le_pattern_matching"></a>4.3.1.3. L&#8217;utilisation de variables de pattern sans nom avec le pattern matching</h5>
+<div class="paragraph">
+<p>Les variables de pattern sans nom sont particulièrement utiles dans des <code>switch</code> avec des patterns sur des types scellés.</p>
+</div>
+<div class="paragraph">
+<p>Il n&#8217;est pas possible d&#8217;avoir plusieurs patterns nommés dans une même clause <code>case</code>. Si plusieurs patterns ne sont pas utiles, il faut les définir chacun dans un <code>case</code> avec un bloc de code vide.</p>
+</div>
+<div class="paragraph">
+<p>Il est possible d&#8217;utiliser des variables de pattern sans nom dans plusieurs types patterns d&#8217;un même <code>case</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la méthode <code>utiliserVariablePatternSansNomAvecPatternMatching()</code> de la classe <code>MainUnnamed</code> pour remplacer les cases avec des types pattern sur <code>Carre</code> et <code>Rectangle</code> par un seul <code>case</code> utilisant des variables de pattern sans nom  :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserVariablePatternSansNomAvecPatternMatching</span><span class="o">(</span><span class="nc">Forme</span> <span class="n">forme</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span><span class="o">(</span><span class="n">forme</span><span class="o">)</span> <span class="o">{</span>
+      <span class="k">case</span> <span class="nc">Cercle</span> <span class="n">c</span> <span class="o">-&gt;</span> <span class="n">afficher</span><span class="o">(</span><span class="n">c</span><span class="o">);</span>
+      <span class="k">case</span> <span class="nc">Carre</span> <span class="n">_</span> <span class="o">,</span> <span class="nc">Rectangle</span> <span class="n">_</span> <span class="o">-&gt;</span> <span class="o">{}</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainUnnamed</code> pour vérifier que la méthode <code>utiliserVariablePatternSansNomAvecPatternMatching()</code> affiche toujours la même chose</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Variable de pattern sans nom avec pattern matching
+fr.sciam.workshop.javase.unnamed.Cercle@1b701da1</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Si un nouveau type est ajouté à la hiérarchie scellée, alors le compilateur émettra une erreur à la compilation du code contenant le <code>switch</code> et la JVM lèvera une exception puisque l&#8217;exhaustivité des cas n&#8217;est plus assurée.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_patterns_sans_nom_unnamed_pattern"><a class="anchor" href="#_les_patterns_sans_nom_unnamed_pattern"></a>4.3.1.4. Les patterns sans nom (Unnamed pattern)</h5>
+<div class="paragraph">
+<p>Un pattern sans nom est un pattern inconditionnel, qui ne correspond à rien, utilisable uniquement dans un pattern imbriqué à la place d&#8217;un type ou d&#8217;un record pattern.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la méthode <code>utiliserPatternSansNom()</code> de la classe <code>MainUnnamed</code> pour remplacer les variables <code>prenom</code> et <code>grade</code> par des patterns sans nom  :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">private</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">utiliserPatternSansNom</span><span class="o">(</span><span class="nc">Object</span> <span class="n">o</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">o</span> <span class="k">instanceof</span> <span class="nf">Employe</span><span class="o">(</span><span class="kt">var</span> <span class="n">nom</span><span class="o">,</span> <span class="n">_</span> <span class="o">,</span> <span class="n">_</span><span class="o">))</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Employe : "</span> <span class="o">+</span> <span class="n">nom</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>MainUnnamed</code> pour vérifier que la méthode <code>utiliserVariablePatternSansNom()</code> affiche toujours la même chose</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Pattern sans nom
+Employe : Nom1</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>&nbsp;</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_lab_les_flexible_constructor_bodies"><a class="anchor" href="#_lab_les_flexible_constructor_bodies"></a>4.3.2. Lab : les Flexible Constructor Bodies</h4>
+<div class="paragraph">
+<p>Historiquement, afin de garantir l&#8217;initialisation des champs, la première instruction d&#8217;un constructeur doit obligatoirement être l&#8217;invocation d&#8217;un constructeur de la classe ou super-classe, explicitement en invoquant <code>this()</code> ou <code>super()</code> avec éventuellement des paramètres selon la surcharge du constructeur invoqué ou à défaut implicitement par le compilateur.
+Dans ce dernier cas, c&#8217;est le constructeur par défaut (sans paramètre) qui est invoqué.</p>
+</div>
+<div class="paragraph">
+<p>C&#8217;est parfois contraignant, notamment car cela impose d&#8217;invoquer un autre constructeur, par exemple avant de pouvoir faire des contrôles sur les valeurs.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Consulter la classe <code>fr.sciam.workshop.javase.flexibleconstructor.EntierPositif</code> et particulièrement son constructeur.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">class</span> <span class="nc">EntierPositif</span> <span class="kd">extends</span> <span class="nc">Entier</span> <span class="o">{</span>
+
+  <span class="kd">public</span> <span class="nf">EntierPositif</span><span class="o">(</span><span class="kt">int</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="kd">super</span><span class="o">(</span><span class="n">valeur</span><span class="o">);</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="o">)</span> <span class="k">throw</span> <span class="k">new</span> <span class="nc">IllegalArgumentException</span><span class="o">(</span><span class="s">"La valeur est negative"</span><span class="o">);</span> <i class="conum" data-value="1"></i><b>(1)</b>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Avant Java 25, le contrôle de la valeur doit se faire obligatoirement après l&#8217;invocation du super constructeur.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>fr.sciam.workshop.javase.flexibleconstructor.MainBeforeSuper</code> et vérifier qu&#8217;elle affiche dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Invocation constructeur Entier
+java.lang.IllegalArgumentException: La valeur est negative
+	at fr.sciam.workshop.javase.flexibleconstructor.EntierPositif.&lt;init&gt;(FlexibleConstructorBodies.java:17)
+	at fr.sciam.workshop.javase.flexibleconstructor.FlexibleConstructorBodies.main(FlexibleConstructorBodies.java:6)</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>À partir de Java 25, il est possible d&#8217;avoir dans les constructeurs des traitements qui ne font pas référence à l&#8217;instance avant l&#8217;invocation explicite du constructeur dans une portion de texte dénommée prologue dans les spécifications.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 22 <a href="https://openjdk.org/jeps/457">JEP 447</a><br>
+Seconde en Java 23 <a href="https://openjdk.org/jeps/482">JEP 482</a><br>
+Troisième en Java 24 <a href="https://openjdk.org/jeps/492">JEP 492</a><br>
+Standard en Java 25</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/513">513: Flexible Constructor Bodies</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>EntierPositif</code> pour effectuer le contrôle de la valeur avant l&#8217;invocation du super constructeur.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">class</span> <span class="nc">EntierPositif</span> <span class="kd">extends</span> <span class="nc">Entier</span> <span class="o">{</span>
+
+  <span class="kd">public</span> <span class="nf">EntierPositif</span><span class="o">(</span><span class="kt">int</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="o">)</span> <span class="k">throw</span> <span class="k">new</span> <span class="nc">IllegalArgumentException</span><span class="o">(</span><span class="s">"La valeur est negative"</span><span class="o">);</span>
+    <span class="kd">super</span><span class="o">(</span><span class="n">valeur</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>FlexibleConstructorBodies</code> et vérifier qu&#8217;elle affiche dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>java.lang.IllegalArgumentException: La valeur est negative
+	at fr.sciam.workshop.javase.flexibleconstructor.EntierPositif.&lt;init&gt;(FlexibleConstructorBodies.java:16)
+	at fr.sciam.workshop.javase.flexibleconstructor.FlexibleConstructorBodies.main(FlexibleConstructorBodies.java:6)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater que le super constructeur n&#8217;est plus invoqué.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il n&#8217;est pas possible d&#8217;utiliser de référence à un membre de l&#8217;instance ou de sa super classe : il est donc impossible d&#8217;utiliser <code>this.xxx</code> ou <code>super.xxx</code> explicitement ou implicitement.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>EntierPositif</code> pour afficher la propriété héritée <code>valeur</code> avant l&#8217;invocation du super constructeur.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">class</span> <span class="nc">EntierPositif</span> <span class="kd">extends</span> <span class="nc">Entier</span> <span class="o">{</span>
+
+  <span class="kd">public</span> <span class="nf">EntierPositif</span><span class="o">(</span><span class="kt">int</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="k">this</span><span class="o">.</span><span class="na">valeur</span><span class="o">);</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="o">)</span> <span class="k">throw</span> <span class="k">new</span> <span class="nc">IllegalArgumentException</span><span class="o">(</span><span class="s">"La valeur est negative"</span><span class="o">);</span>
+    <span class="kd">super</span><span class="o">(</span><span class="n">valeur</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>FlexibleConstructorBodies</code> et constater qu&#8217;une erreur est émise :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>FlexibleConstructorBodies.java:16: error: cannot reference this before supertype constructor has been called
+    System.out.println(this.valeur);
+                       ^</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Déplacer l&#8217;affichage du champ <code>valeur</code> après l&#8217;appel au super constructeur.
+Compiler la classe <code>FlexibleConstructorBodies</code> et vérifier que cela fonctionne avec succès.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est néanmoins possible d&#8217;affecter une valeur à un champ non initialisé de la classe avant l&#8217;appel au super constructeur.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>EntierPositif</code> pour ajouter un champ non initialisé <code>private final boolean debug</code> puis lui affecter la valeur <code>true</code> dans le constructeur avant l&#8217;appel au super constructeur.
+Conditionner l&#8217;affichage du champ <code>valeur</code> à la valeur de ce booléen.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">class</span> <span class="nc">EntierPositif</span> <span class="kd">extends</span> <span class="nc">Entier</span> <span class="o">{</span>
+
+  <span class="kd">private</span> <span class="kd">final</span> <span class="kt">boolean</span> <span class="n">debug</span><span class="o">;</span>
+
+  <span class="kd">public</span> <span class="nf">EntierPositif</span><span class="o">(</span><span class="kt">int</span> <span class="n">valeur</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">this</span><span class="o">.</span><span class="na">debug</span> <span class="o">=</span> <span class="kc">true</span><span class="o">;</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">valeur</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="o">)</span> <span class="k">throw</span> <span class="k">new</span> <span class="nc">IllegalArgumentException</span><span class="o">(</span><span class="s">"La valeur est negative"</span><span class="o">);</span>
+    <span class="kd">super</span><span class="o">(</span><span class="n">valeur</span><span class="o">);</span>
+    <span class="k">if</span> <span class="o">(</span><span class="k">this</span><span class="o">.</span><span class="na">debug</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="k">this</span><span class="o">.</span><span class="na">valeur</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Modifier la méthode <code>main()</code> en fournissant la valeur 7 au constructeur de <code>EntierPositif</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="nc">EntierPositif</span> <span class="n">entier</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">EntierPositif</span><span class="o">(</span><span class="mi">7</span><span class="o">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>FlexibleConstructorBodies</code> et vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Invocation constructeur Entier
+7</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="compact-source-files"><a class="anchor" href="#compact-source-files"></a>4.3.3. Lab : les Compact Source Files and Instance Main Methods</h4>
+<div class="paragraph">
+<p>Historiquement, un simple "Hello World" est plutôt compliqué en Java pour les débutants car il met en œuvre différents concepts de visibilité, de classe, de <code>static</code> et de tableau de chaîne de caractères.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Consulter la classe <code>HelloWorld</code> dans le sous-répertoire <code>src\main\java</code> du workspace</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">public</span> <span class="kd">class</span> <span class="nc">HelloWorld</span> <span class="o">{</span>
+  <span class="kd">public</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">main</span><span class="o">(</span><span class="nc">String</span><span class="o">[]</span> <span class="n">args</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World"</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>HelloWorld</code> dans le sous-répertoire <code>src\main\java</code> du workspace avec la commande :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">javac HelloWorld.java</code></pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>C:\workshop\src\main\java>javac HelloWorld.java
+
+C:\workshop\src\main\java></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>HelloWorld</code> dans le sous-répertoire <code>src\main\java</code> du workspace avec la commande :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">java HelloWorld</code></pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>C:\workshop\src\main\java>java HelloWorld
+Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JDK</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 21 <a href="https://openjdk.org/jeps/445">JEP 445</a><br>
+Seconde en Java 22 <a href="https://openjdk.org/jeps/463">JEP 463</a><br>
+Troisième en Java 23 <a href="https://openjdk.org/jeps/477">JEP 477</a><br>
+Quatrième en Java 24 <a href="https://openjdk.org/jeps/495">JEP 495</a>+
+Standard en Java 25</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>JEP</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/512">512: Compact Source Files and Instance Main Methods</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Le but est de faire évoluer le langage pour simplifier les programmes simples et faciliter l&#8217;apprentissage du langage Java par les débutants.</p>
+</div>
+<div class="paragraph">
+<p>Plusieurs évolutions sont proposées dans un fichier source unique.</p>
+</div>
+<div class="paragraph">
+<p>La méthode <code>main()</code> peut être une méthode d&#8217;instance avec ou sans tableau de chaînes de caractères en paramètre.
+Ainsi quatre formes sont possibles pour la méthode <code>main()</code> :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>statique ou d&#8217;instance</p>
+</li>
+<li>
+<p>avec ou sans paramètre selon les besoins</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>La visibilité de la méthode <code>main()</code> peut être <code>public</code>, <code>protected</code> ou par défaut (package-private).</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier le fichier <code>HelloWorld.java</code> pour que la méthode <code>main()</code> soit une méthode d&#8217;instance avec la visibilité par défaut.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">public</span> <span class="kd">class</span> <span class="nc">HelloWorld</span> <span class="o">{</span>
+  <span class="kt">void</span> <span class="nf">main</span><span class="o">(</span><span class="nc">String</span><span class="o">[]</span> <span class="n">args</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World"</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler puis exécuter la classe <code>HelloWorld</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>javac HelloWorld.java
+C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Le tableau de chaînes de caractères de la méthode <code>main()</code> contenant les arguments passés à l&#8217;application sont optionnels.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier <code>HelloWorld.java</code> pour que la méthode <code>main()</code> soit sans paramètre.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kd">public</span> <span class="kd">class</span> <span class="nc">HelloWorld</span> <span class="o">{</span>
+  <span class="kt">void</span> <span class="nf">main</span><span class="o">()</span> <span class="o">{</span>
+    <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World"</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler puis exécuter la classe <code>HelloWorld</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>javac HelloWorld.java
+C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>La sélection, par la JVM, de la méthode <code>main()</code> à utiliser se fait en 2 étapes :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Invocation d&#8217;une méthode candidate avec un paramètre <code>String[]</code>, si elle existe</p>
+</li>
+<li>
+<p>Sinon invocation d&#8217;une méthode candidate sans paramètre si elle existe</p>
+</li>
+<li>
+<p>Sinon une erreur est émise</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Il n&#8217;y pas d&#8217;ambiguïté, car une méthode statique et d&#8217;instance ne peuvent pas avoir la même signature.</p>
+</div>
+<div class="paragraph">
+<p>Il n&#8217;est plus obligatoire de définir explicitement une classe : dans ce cas, une classe implicite sera définie par le compilateur (implicit declared class) dans le package par défaut.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier <code>HelloWorld.java</code> pour retirer la classe et ne laisser que la méthode <code>main()</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kt">void</span> <span class="nf">main</span><span class="o">()</span> <span class="o">{</span>
+  <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World"</span><span class="o">);</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler puis exécuter la classe <code>HelloWorld</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>javac HelloWorld.java
+C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+le nom du fichier est libre tant que qu&#8217;il est un identifiant Java valide.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Un constructeur par défaut sera créé par le compilateur mais il n&#8217;est pas possible de définir explicitement un constructeur puisque le nom de la classe n&#8217;est pas connu.</p>
+</div>
+<div class="paragraph">
+<p>Comme le nom de la classe n&#8217;est pas connu, il n&#8217;est pas possible d&#8217;utiliser de référence de méthodes sur ses méthodes statiques.</p>
+</div>
+<div class="paragraph">
+<p>Depuis Java 11, il est aussi possible d&#8217;utiliser directement la JVM pour exécuter un unique fichier source Java qui sera compilé à la volée au lancement de la JVM.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br></p>
+</div>
+<div class="paragraph">
+<p>Supprimer le fichier <code>HelloWorld.class</code> avec la commande :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">del HelloWorld.class</code></pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>C:\workshop\src\main\java>del HelloWorld.class</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Exécuter la classe <code>HelloWorld.java</code> directement par la JVM avec la commande :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+Il n&#8217;est pas possible d&#8217;avoir de Javadoc sur une classe implicite.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Une nouvelle classe <code>java.lang.IO</code> est ajoutée.
+Elle fournit quelques méthodes statiques pour faciliter la gestion des entrées/sorties textuelles avec la console :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>public static void println();</code></p>
+</li>
+<li>
+<p><code>public static void println(Object obj);</code></p>
+</li>
+<li>
+<p><code>public static void print(Object obj);</code></p>
+</li>
+<li>
+<p><code>public static String readln();</code></p>
+</li>
+<li>
+<p><code>public static String readln(String prompt);</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Cela simplifie un peu l&#8217;usage, en remplaçant les appels tels <code>System.out.println</code> ou <code>System.in.readln()</code> qui peuvent sembler mystérieux pour les débutants.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br></p>
+</div>
+<div class="paragraph">
+<p>Utiliser la méthode statique <code>println</code> de <code>java.lang.IO</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kt">void</span> <span class="nf">main</span><span class="o">()</span> <span class="o">{</span>
+  <span class="no">IO</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World"</span><span class="o">);</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler puis exécuter la classe <code>HelloWorld</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>javac HelloWorld.java
+C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Pour simplifier encore davantage l&#8217;écriture des programmes courts, toutes les classes et interfaces publiques de premier niveau des packages exportés par le module <code>java.base</code> sont rendues disponibles dans le corps de chaque classe implicite, comme si elles étaient importées à la demande.
+Les API populaires issues de packages couramment utilisés tels que <code>java.io</code>, <code>java.math</code> et <code>java.util</code> sont ainsi immédiatement utilisables.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br></p>
+</div>
+<div class="paragraph">
+<p>Dans la méthode <code>main()</code>, déclarer une <code>List</code> contenant les nombres de 1 à 5, sans déclarer d&#8217;import.
+Itérer sur cette liste pour afficher "Hello World" suivi du numéro pour chaque élément de la liste.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kt">void</span> <span class="nf">main</span><span class="o">()</span> <span class="o">{</span>
+  <span class="kt">var</span> <span class="n">liste</span> <span class="o">=</span> <span class="nc">List</span><span class="o">.</span><span class="na">of</span><span class="o">(</span><span class="mi">1</span><span class="o">,</span> <span class="mi">2</span><span class="o">,</span> <span class="mi">3</span><span class="o">,</span> <span class="mi">4</span><span class="o">,</span> <span class="mi">5</span><span class="o">);</span>
+  <span class="k">for</span> <span class="o">(</span><span class="kt">var</span> <span class="n">numero</span> <span class="o">:</span> <span class="n">liste</span><span class="o">)</span> <span class="o">{</span>
+    <span class="no">IO</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"Hello World "</span> <span class="o">+</span> <span class="n">numero</span><span class="o">);</span>
+  <span class="o">}</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler puis exécuter la classe <code>HelloWorld</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">C:\workshop\src\main\java>javac HelloWorld.java
+C:\workshop\src\main\java>java HelloWorld</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>Hello World 1
+Hello World 2
+Hello World 3
+Hello World 4
+Hello World 5</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="import-module"><a class="anchor" href="#import-module"></a>4.3.4. Lab : l&#8217;import de modules</h4>
+<div class="paragraph">
+<p>Depuis toujours, le langage Java permet d&#8217;importer des types : cela permet d&#8217;utiliser le nom simple d&#8217;un type importé au lieu de son nom pleinement qualifié.</p>
+</div>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">nom.du.package.NomDuType</span><span class="o">;</span>
+
+<span class="kn">import</span> <span class="nn">nom.du.package.*</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Depuis Java 5, le langage permet d&#8217;importer des membres <code>static</code> d&#8217;un type.</p>
+</div>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">static</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">package</span><span class="o">.</span><span class="na">NomDuType</span><span class="o">.</span><span class="na">membre</span><span class="o">;</span>
+
+<span class="kn">import</span> <span class="nn">static</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">package</span><span class="o">.</span><span class="na">NomDuType</span><span class="o">.*;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Le but de cette fonctionnalité est de permettre d&#8217;importer tous les types <code>public</code> des packages exportés par un module et ses modules transitifs.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JDK</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Première preview en Java 23 (<a href="https://openjdk.org/jeps/476">JEP 476</a>).<br>
+Seconde preview en Java 24 (<a href="https://openjdk.org/jeps/494">JEP 494</a>)+
+Standard en Java 25</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JEP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://openjdk.org/jeps/511">JEP 511: Module Import Declarations</a></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>La syntaxe est de la forme :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">module</span> <span class="n">nom</span><span class="o">.</span><span class="na">du</span><span class="o">.</span><span class="na">module</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+pour utiliser l&#8217;importation de module, la classe n&#8217;a pas besoin d&#8217;être explicitement dans un module.
+</td>
+</tr>
+</table>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>fr.sciam.workshop.javase.importmodule.MainImportModule</code> pour remplacer les imports des types des packages <code>java.util</code> et <code>java.util.stream</code> par un import du module <code>java.base</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="c1">// import java.util.Arrays;</span>
+<span class="c1">// import java.util.List;</span>
+<span class="c1">// import java.util.stream.Collectors;</span>
+<span class="c1">// import java.util.stream.IntStream;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">base</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler et exécuter la classe <code>MainImportModule</code>.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>L&#8217;import d&#8217;un module importe aussi automatiquement ses modules déclarés comme dépendances transitives.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>MainImportModule</code> pour remplacer les imports des types des packages <code>java.sql</code> et <code>javax.xml.parsers</code> par un import du module <code>java.sql</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="c1">// import java.sql.Connection;</span>
+<span class="c1">// import javax.xml.parsers.SAXParser;</span>
+<span class="c1">// import javax.xml.parsers.SAXParserFactory;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">sql</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler et exécuter la classe <code>MainImportModule</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_les_imports_ambigus"><a class="anchor" href="#_les_imports_ambigus"></a>4.3.4.1. Les imports ambigus</h5>
+<div class="paragraph">
+<p>Comme l&#8217;importation de plusieurs modules peut avoir pour effet d&#8217;importer plusieurs packages, il est possible d&#8217;avoir des collisions de noms de types : cela peut importer des types avec le même nom simple de différents packages.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Compléter la classe <code>fr.sciam.workshop.javase.importmodule.ImportModuleUtils</code> pour ajouter la méthode <code>afficher(List&lt;String&gt; liste, Dimension taille)</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java">  <span class="kd">public</span> <span class="kd">static</span> <span class="kt">void</span> <span class="nf">afficher</span><span class="o">(</span><span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;</span> <span class="n">liste</span><span class="o">,</span> <span class="nc">Dimension</span> <span class="n">taille</span><span class="o">)</span> <span class="o">{</span>
+    <span class="nc">Console</span> <span class="n">console</span> <span class="o">=</span> <span class="nc">System</span><span class="o">.</span><span class="na">console</span><span class="o">();</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">console</span> <span class="o">!=</span> <span class="kc">null</span><span class="o">)</span> <span class="o">{</span>
+      <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="n">liste</span> <span class="o">+</span> <span class="s">" "</span> <span class="o">+</span> <span class="n">taille</span><span class="o">);</span>
+    <span class="o">}</span>
+  <span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Ajouter les imports des modules :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>java.base</code> pour l&#8217;interface <code>java.util.List</code></p>
+</li>
+<li>
+<p><code>java.desktop</code> pour la classe <code>java.awt.Dimension</code></p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">base</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">module</span> <span class="n">java</span><span class="o">.</span><span class="na">desktop</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>  public static void afficher(List&lt;String&gt; liste, Dimension taille) {
+                              ^
+  both class java.awt.List in java.awt and interface java.util.List in java.util match
+1 error</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Une erreur est émise car le type <code>List</code> est ambigu : soit la classe <code>java.awt.List</code> soit l&#8217;interface <code>java.util.List</code> issues des 2 modules importés.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Il est possible de résoudre ce problème de deux manières :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Ajouter une déclaration d&#8217;importation du type unique à utiliser</p>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>ImportModuleUtils</code> : après les imports de modules, ajouter l&#8217;import de l&#8217;interface</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">java.util.List</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+</div>
+</div>
+</li>
+<li>
+<p>Ajouter une déclaration d&#8217;importation avec <code>*</code> sur le package contenant le type à utiliser</p>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Modifier la classe <code>ImportModuleUtils</code> : remplacer l&#8217;import de l&#8217;interface <code>java.util.List</code> par :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">java.util.*</span><span class="o">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Compiler la classe <code>ImportModuleUtils</code>.</p>
+</div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Depuis le JDK 25, un module peut déclarer une dépendance transitive vers le module <code>java.base</code>.
+On peut donc faire un <code>import</code> du module <code>java.se</code> car le module <code>java.se</code> <code>requires transitive java.base</code>.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p><span class="icon blue"><i class="fa fa-keyboard-o fa-2x"></i></span><br>
+Afficher la description du module <code>java.se</code> en utilisant l&#8217;option <code>--describe-module</code> de la commande <code>java</code> :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="plain">java --describe-module java.se</code></pre>
+</div>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>C:\workshop>java --describe-module java.se
+java.se@25
+requires java.datatransfer transitive
+requires java.naming transitive
+requires java.management transitive
+requires java.transaction.xa transitive
+requires java.instrument transitive
+requires java.sql.rowset transitive
+requires java.management.rmi transitive
+requires java.sql transitive
+requires java.compiler transitive
+requires java.scripting transitive
+requires java.security.sasl transitive
+requires java.prefs transitive
+requires java.security.jgss transitive
+requires java.xml transitive
+requires java.desktop transitive
+requires java.rmi transitive
+requires java.net.http transitive
+requires java.logging transitive
+requires java.xml.crypto transitive
+requires java.base transitive</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+cela n&#8217;est possible que dans des modules qui requièrent le module <code>java.se</code>.
+Cela ne fonctionne donc pas dans un unnamed module.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p>← : <a href="deroulement.html">Le déroulement du workshop</a> | ↑ : <a href="index.html">Du JDK 21 au JDK 25</a> | : <a href="partie2.html">Partie 2 : les évolutions dans les API</a> →</p>
+</div>
+</div>
+<div id="footer">
+    <p class="footer-text" >
+        © 2026 Clément de Tastes et J.M. Doudoux | Licence Creative Commons BY-NC-ND 4.0 DEED
+        <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr" target="_blank">
+            <img src="images/by-nc-nd.png" width="100" alt="CC BY NC ND">
+        </a>
+    </p>
+</div>
+</body>
+</html>

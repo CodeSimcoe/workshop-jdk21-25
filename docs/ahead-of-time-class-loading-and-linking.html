@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Lab : Ahead-of-Time Class Loading &amp; Linking</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
+<link rel="stylesheet" href="./asciidoctor.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="./rouge-github.css">
+<style>.toc-current{font-weight: bold;} .toc-root{font-family: "Open Sans","DejaVu Sans",sans-serif;
+                       font-size: 0.9em;} #content{display: flex; flex-direction: column; flex: 1 1 auto;}
+             .nav-footer{text-align: center; margin-top: auto;}
+             .nav-footer > p > a {white-space: nowrap;}</style>
+</head>
+<body id="ahead-of-time-class-loading-and-linking" class="book toc2 toc-left">
+<div id="header">
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<p><span class="toc-root"><a href="lab-ahead-of-time-class-loading-and-linking.html">Lab : Ahead-of-Time Class Loading &amp; Linking</a></span></p><ul class="sectlevel3">
+<li><a href="lab-ahead-of-time-class-loading-and-linking.html#ahead-of-time-class-loading-and-linking"><span class="toc-current">1. Lab : Ahead-of-Time Class Loading &amp; Linking</span></a>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div class="sect3">
+<h4 id="ahead-of-time-class-loading-and-linking"><a class="anchor" href="#ahead-of-time-class-loading-and-linking"></a>1. Lab : Ahead-of-Time Class Loading &amp; Linking</h4>
+<div class="sect4">
+<h5 id="_introduction_et_objectifs"><a class="anchor" href="#_introduction_et_objectifs"></a>1.1. Introduction et objectifs</h5>
+<div class="paragraph">
+<p>La plateforme Java est extrêmement dynamique, et c&#8217;est l&#8217;une de ses forces.</p>
+</div>
+<div class="paragraph">
+<p>Lorsqu&#8217;une application démarre, la JVM peut charger des classes à la demande, résoudre dynamiquement les dépendances entre bibliothèques, utiliser la réflexion pour analyser des annotations, &#8230;&#8203;<br>
+Cette flexibilité permet à l&#8217;écosystème Java d&#8217;être très puissant : frameworks, plugins, injection de dépendances, ORM, optimisations du compilateur Just-In-Time (JIT), etc.</p>
+</div>
+<div class="paragraph">
+<p>Avant même qu&#8217;une application soit réellement prête, la JVM doit effectuer de nombreuses opérations :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>parcourir les JARs</p>
+</li>
+<li>
+<p>lire et parser une grande quantité de classes</p>
+</li>
+<li>
+<p>charger et lier ces classes</p>
+</li>
+<li>
+<p>vérifier le bytecode</p>
+</li>
+<li>
+<p>résoudre les références symboliques</p>
+</li>
+<li>
+<p>exécuter les initialiseurs statiques</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Et ce travail est souvent répété à chaque lancement de l&#8217;application.</p>
+</div>
+<div class="paragraph">
+<p>La <a href="https://openjdk.org/jeps/483">JEP 483</a> introduit donc une idée simple : déplacer une partie de ce travail plus tôt dans le temps, avant l&#8217;exécution réelle de l&#8217;application.</p>
+</div>
+<div class="paragraph">
+<p>C&#8217;est le principe du <strong>Ahead-of-Time (AOT) Class Loading &amp; Linking</strong>.</p>
+</div>
+<div class="paragraph">
+<p>L&#8217;objectif est de créer un cache avec une exécution dédiée pour capturer à l&#8217;avance certaines informations dont la JVM aura besoin au démarrage :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>quelles classes charger</p>
+</li>
+<li>
+<p>comment elles sont liées entre elles</p>
+</li>
+<li>
+<p>quelles vérifications ont déjà été effectuées</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Ainsi, au lancement, la JVM a moins de travail à effectuer : certaines classes sont déjà chargées et liées, et des données utiles au JIT sont déjà présentes dans le cache.
+Résultat : l&#8217;application démarre plus vite et atteint plus rapidement un état « chaud », avec une phase de warmup réduite.</p>
+</div>
+<div class="paragraph">
+<p>Contrairement au compilateur JIT, qui optimise pendant l&#8217;exécution, cette approche cherche à réduire le travail de démarrage.</p>
+</div>
+<div class="paragraph">
+<p>Cette JEP s&#8217;inscrit dans la vision du projet <em>Leyden</em> : déplacer autant que possible le coût de certaines opérations "plus tôt dans le temps" afin d&#8217;améliorer les performances au démarrage sans perdre les avantages du modèle dynamique de Java.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>Standard en Java 24<br>
+<a href="https://openjdk.org/jeps/483">JEP 483: Ahead-of-Time Class Loading &amp; Linking</a></p>
+</div>
+<div class="paragraph">
+<p>Standard en Java 25<br>
+<a href="https://openjdk.org/jeps/514">JEP 514: Ahead-of-Time Command-Line Ergonomics</a><br>
+<a href="https://openjdk.org/jeps/514">JEP 515: Ahead-of-Time Method Profiling</a></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>La JVM HotSpot permet désormais de créer un cache contenant des informations sur les classes lues, analysées, chargées et liées.
+Une fois ce cache créé pour une application, il peut être réutilisé lors des prochains lancements afin d&#8217;améliorer le temps de démarrage.</p>
+</div>
+<div class="paragraph">
+<p>Ce cache peut être créé en deux étapes :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>génération d&#8217;un fichier de configuration en lançant l&#8217;application dans un run "d&#8217;entrainement"</p>
+</li>
+<li>
+<p>constitution du fichier de cache utilisable dans les exécutions ultérieures</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Dans le JDK 24, de nouvelles options de la JVM sont disponibles :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>-XX:AOTMode</code> permet de sélectionner le mode, <code>record</code> ou <code>create</code> pour créer respectivement le fichier de configuration, ou bien le fichier de cache</p>
+</li>
+<li>
+<p><code>-XX:AOTConfiguration</code> permet de sélectionner le fichier de configuration, en sortie pour le mode <code>record</code>, et en entrée pour le mode <code>create</code></p>
+</li>
+<li>
+<p><code>-XX:AOTCache</code> permet de sélectionner le fichier de cache à utiliser</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_application"><a class="anchor" href="#_application"></a>1.2. Application</h5>
+<div class="paragraph">
+<p>Nous utiliserons le projet <a href="https://github.com/spring-projects/spring-petclinic">Spring PetClinic</a>, une application Spring Boot de démonstration, afin d&#8217;étudier un cas d&#8217;usage réaliste du chargement des classes au démarrage.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br></p>
+</div>
+<div class="paragraph">
+<p>Dans le dossier <code>spring-petclinic</code>, lancer l&#8217;application de démonstration via la commande :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;application se lance correctement et que l&#8217;on voit dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>              |\      _,,,--,,_
+             /,`.-'`'   ._  \-;;,_
+  _______ __|,4-  ) )_   .;.(__`'-'__     ___ __    _ ___ _______
+ |       | '---''(_/._)-'(_\_)   |   |   |   |  |  | |   |       |
+ |    _  |    ___|_     _|       |   |   |   |   |_| |   |       | __ _ _
+ |   |_| |   |___  |   | |       |   |   |   |       |   |       | \ \ \ \
+ |    ___|    ___| |   | |      _|   |___|   |  _    |   |      _|  \ \ \ \
+ |   |   |   |___  |   | |     |_|       |   | | |   |   |     |_    ) ) ) )
+ |___|   |_______| |___| |_______|_______|___|_|  |__|___|_______|  / / / /
+ ==================================================================/_/_/_/
+
+:: Built with Spring Boot :: 4.1.0
+
+[...]
+
+INFO 24740 --- [           main] o.s.s.petclinic.PetClinicApplication     : Started PetClinicApplication in 4.206 seconds</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_observer_le_chargement_des_classes_au_démarrage"><a class="anchor" href="#_observer_le_chargement_des_classes_au_démarrage"></a>1.3. Observer le chargement des classes au démarrage</h5>
+<div class="paragraph">
+<p>Il est possible d&#8217;observer le chargement des classes par la JVM au démarrage.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Lancer l&#8217;application avec l&#8217;option <code>-Xlog:class+load=info:file=classes.log</code>, afin de sauvegarder les informations des classes chargées dans le fichier <code>classes.log</code> :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-Xlog</span>:class+load<span class="o">=</span>info:file<span class="o">=</span>classes.log <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Constater dans le fichier <code>classes.log</code> la quantité de logs <code>[info][class,load]</code> correspondants au chargement des classes par la JVM.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>[0.013s][info][class,load] java.lang.Object source: shared objects file
+[0.013s][info][class,load] java.io.Serializable source: shared objects file
+[0.013s][info][class,load] java.lang.Comparable source: shared objects file
+[0.013s][info][class,load] java.lang.CharSequence source: shared objects file
+[0.013s][info][class,load] java.lang.constant.Constable source: shared objects file
+[0.013s][info][class,load] java.lang.constant.ConstantDesc source: shared objects file
+[0.013s][info][class,load] java.lang.String source: shared objects file
+[...]</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>On peut compter le nombre de classes chargées :</p>
+</div>
+<div class="listingblock">
+<div class="title">Linux</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell"><span class="nb">wc</span> <span class="nt">-l</span> classes.log</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>17993 classes.log</pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Windows PowerShell</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell"><span class="o">(</span>Get-Content classes.log<span class="o">)</span>.Count</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Résultat d&#8217;exécution</div>
+<div class="content">
+<pre>17993</pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+La valeur obtenue dépend de la version de Java et de la distribution (Oracle, Temurin, &#8230;&#8203;).
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+On peut également utiliser le JDK Flight Recorder et l&#8217;évènement <code>jdk.ClassLoad</code> pour observer le chargement des classes.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_générer_un_fichier_de_configuration_aot"><a class="anchor" href="#_générer_un_fichier_de_configuration_aot"></a>1.4. Générer un fichier de configuration AOT</h5>
+<div class="paragraph">
+<p>La première étape consiste à générer le fichier de configuration.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Effectuer un enregistrement de l&#8217;exécution de l&#8217;application Spring PetClinic afin de générer le fichier de configuration <code>app.aotconf</code>, avec les options <code>-XX:AOTMode</code> et <code>-XX:AOTConfiguration</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-XX</span>:AOTMode<span class="o">=</span>record <span class="nt">-XX</span>:AOTConfiguration<span class="o">=</span>app.aotconf <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Quitter l&#8217;application puis vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>[...]
+ AOTConfiguration recorded: app.aotconf</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>et que le fichier <code>app.aotconf</code> a bien été créé, malgré les avertissements "[warning][aot]".</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Les avertissements peuvent être ignorés, cela a d&#8217;ailleurs fait l&#8217;objet d&#8217;une <a href="https://bugs.openjdk.org/browse/JDK-8367910">correction à partir du JDK 26</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_construire_un_entraînement_représentatif"><a class="anchor" href="#_construire_un_entraînement_représentatif"></a>1.5. Construire un entraînement représentatif</h5>
+<div class="paragraph">
+<p>Le cache AOT est construit à partir d&#8217;un entraînement, c&#8217;est-à-dire une exécution de l&#8217;application servant à observer quelles classes sont chargées et liées par la JVM.</p>
+</div>
+<div class="paragraph">
+<p>Pour être efficace, cet entraînement doit être aussi proche que possible d&#8217;une exécution réelle de production :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>mêmes bibliothèques</p>
+</li>
+<li>
+<p>mêmes chemins de code principaux</p>
+</li>
+<li>
+<p>même configuration applicative et même JVM</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Il est recommandé d&#8217;éviter de charger inutilement des classes qui ne seront jamais utilisées en production, afin de limiter la taille du cache AOT.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_construire_un_cache_aot_à_partir_de_la_configuration"><a class="anchor" href="#_construire_un_cache_aot_à_partir_de_la_configuration"></a>1.6. Construire un cache AOT à partir de la configuration</h5>
+<div class="paragraph">
+<p>La seconde étape est l&#8217;élaboration du fichier de cache à partir de la configuration précédemment obtenue.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Générer le cache AOT à partir du fichier de configuration <code>app.aotconf</code>, avec les options <code>-XX:AOTMode</code>, <code>-XX:AOTConfiguration</code> et <code>-XX:AOTCache</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-XX</span>:AOTMode<span class="o">=</span>create <span class="nt">-XX</span>:AOTConfiguration<span class="o">=</span>app.aotconf <span class="nt">-XX</span>:AOTCache<span class="o">=</span>app.aot <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Reading AOTConfiguration app.aotconf and writing AOTCache app.aot
+AOTCache creation is complete: app.aot 124649472 bytes</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>et que le fichier <code>app.aot</code> a bien été créé.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_utiliser_le_cache_aot_au_démarrage"><a class="anchor" href="#_utiliser_le_cache_aot_au_démarrage"></a>1.7. Utiliser le cache AOT au démarrage</h5>
+<div class="paragraph">
+<p>Une fois le fichier de cache créé, il peut être utilisé pour démarrer notre application Java avec un temps de démarrage optimisé.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Exécuter l&#8217;application en utilisant le fichier de cache AOT créé précédemment à l&#8217;aide de l&#8217;option <code>-XX:AOTCache</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-XX</span>:AOTCache<span class="o">=</span>app.aot <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier qu&#8217;il s&#8217;exécute correctement et que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>              |\      _,,,--,,_
+             /,`.-'`'   ._  \-;;,_
+  _______ __|,4-  ) )_   .;.(__`'-'__     ___ __    _ ___ _______
+ |       | '---''(_/._)-'(_\_)   |   |   |   |  |  | |   |       |
+ |    _  |    ___|_     _|       |   |   |   |   |_| |   |       | __ _ _
+ |   |_| |   |___  |   | |       |   |   |   |       |   |       | \ \ \ \
+ |    ___|    ___| |   | |      _|   |___|   |  _    |   |      _|  \ \ \ \
+ |   |   |   |___  |   | |     |_|       |   | | |   |   |     |_    ) ) ) )
+ |___|   |_______| |___| |_______|_______|___|_|  |__|___|_______|  / / / /
+ ==================================================================/_/_/_/
+
+:: Built with Spring Boot :: 4.1.0
+
+[...]
+
+INFO 2656 --- [           main] o.s.s.petclinic.PetClinicApplication     : Started PetClinicApplication in 2.726 seconds</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_mesurer_les_gains_de_performances"><a class="anchor" href="#_mesurer_les_gains_de_performances"></a>1.8. Mesurer les gains de performances</h5>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Mesurer les temps d&#8217;exécution avec et sans l&#8217;utilisation du cache AOT.</p>
+</div>
+<div class="listingblock">
+<div class="title">Sans cache AOT</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Started PetClinicApplication in 4.193 seconds</pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Avec cache AOT</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-XX</span>:AOTCache<span class="o">=</span>app.aot <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>o.s.s.petclinic.PetClinicApplication     : Started PetClinicApplication in 2.486 seconds</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>On constate un passage d&#8217;un temps de ~4.2s à ~2.5s, soit une réduction du temps d&#8217;exécution de près de 40%.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Il convient de réaliser la mesure plusieurs fois si l&#8217;on veut une valeur fiable et représentative, afin de lisser les fluctuations dues au système et d&#8217;obtenir une moyenne ou une distribution plus stable des temps d&#8217;exécution.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_simplification_du_processus_de_génération_du_cache_aot"><a class="anchor" href="#_simplification_du_processus_de_génération_du_cache_aot"></a>1.9. Simplification du processus de génération du cache AOT</h5>
+<div class="paragraph">
+<p>Dans le JDK 25, la <a href="https://openjdk.org/jeps/514">JEP 514: "Ahead-of-Time Command-Line Ergonomics"</a> propose de simplifier le processus de création du cache AOT en réalisant en séquence les phases d&#8217;enregistrement et de création.
+Pour cela, une nouvelle option <code>-XX:AOTCacheOutput</code> est ajoutée, et suffit à elle seule pour générer le cache dans la plupart de cas courants.</p>
+</div>
+<div class="exampleblock">
+<div class="content">
+<div class="paragraph">
+<p>{kb}<br>
+Générer le fichier de cache AOT à l&#8217;aide de la seule option <code>-XX:AOTCacheOutput</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="shell">java <span class="nt">-XX</span>:AOTCacheOutput<span class="o">=</span>app.aot <span class="nt">-jar</span> spring-petclinic.jar</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vérifier que l&#8217;on obtient dans la console :</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>[...]
+Temporary AOTConfiguration recorded: app.aot.config
+Launching child process C:\dev\jdk\jdk-25.0.2\bin\java to assemble AOT cache app.aot using configuration app.aot.config
+Picked up JAVA_TOOL_OPTIONS: -Djava.class.path=spring-petclinic.jar -XX:AOTCacheOutput=app.aot -XX:AOTConfiguration=app.aot.config -XX:AOTMode=create
+Reading AOTConfiguration app.aot.config and writing AOTCache app.aot
+AOTCache creation is complete: app.aot 124715008 bytes
+Removed temporary AOT configuration file app.aot.config</pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+On constate que le fichier de configuration est créé temporairement pour la construction du cache, puis supprimé.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Une nouvelle variable d&#8217;environnement, <code>JDK_AOT_VM_OPTIONS</code>, permet de fournir des options JVM uniquement pour la phase de création du cache AOT, sans impacter l&#8217;exécution d&#8217;entraînement (<em>training run</em>).
+Sa syntaxe est identique à celle de <code>JAVA_TOOL_OPTIONS</code>.
+Cela permet d&#8217;utiliser le workflow en une seule étape même lorsque les options JVM diffèrent entre l&#8217;entraînement et la création du cache.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Il peut rester préférable d&#8217;utiliser le workflow en deux étapes, en spécifiant explicitement le mode AOT (<code>AOTMode=record</code> puis <code>AOTMode=create</code>).<br>
+Par exemple, pour un déploiement sur de petites instances cloud, il est possible :</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>d&#8217;exécuter l&#8217;entraînement sur une petite instance afin de refléter l&#8217;environnement réel</p>
+</li>
+<li>
+<p>puis de générer le cache AOT sur une grosse instance disposant de plus de CPU et de mémoire</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Enfin, le workflow en une étape peut poser problème sur des environnements limités en mémoire.
+La phase de création du cache lance une seconde JVM avec la même taille de heap que celle de l&#8217;entraînement.</p>
+</div>
+<div class="paragraph">
+<p>Ainsi, avec <code>-Xms4g -Xmx4g</code>, il faut en réalité environ 8 Go de mémoire pour exécuter correctement le workflow en une étape.</p>
+</div>
+<div class="paragraph">
+<p>Dans les environnements contraints, il est donc recommandé d&#8217;utiliser le workflow en deux étapes.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_extension_du_cache_aux_profils_de_méthodes"><a class="anchor" href="#_extension_du_cache_aux_profils_de_méthodes"></a>1.10. Extension du cache aux profils de méthodes</h5>
+<div class="paragraph">
+<p>La <a href="https://openjdk.org/jeps/515">JEP 515</a> enrichit le cache AOT introduit par les <a href="https://openjdk.org/jeps/483">JEP 483</a> et <a href="https://openjdk.org/jeps/514">JEP 514</a> en y ajoutant les informations de profilage collectées lors de l&#8217;entraînement de l&#8217;application.</p>
+</div>
+<div class="paragraph">
+<p>Habituellement, la JVM doit exécuter l&#8217;application pendant un certain temps afin d&#8217;identifier les méthodes les plus sollicitées avant que le compilateur JIT puisse produire du code natif optimisé.
+Grâce à la <a href="https://openjdk.org/jeps/515">JEP 515</a>, ces profils d&#8217;exécution sont enregistrés dans le cache AOT puis réutilisés lors des exécutions suivantes.
+Le compilateur JIT dispose ainsi immédiatement des informations nécessaires pour optimiser le code dès le démarrage, ce qui réduit significativement la phase de warmup et permet à l&#8217;application d&#8217;atteindre plus rapidement ses performances nominales, sans modification du code ni changement de workflow.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_portabilité_et_compatibilité_des_caches_aot"><a class="anchor" href="#_portabilité_et_compatibilité_des_caches_aot"></a>1.11. Portabilité et compatibilité des caches AOT</h5>
+<div class="paragraph">
+<p>Un cache AOT est spécifique à l&#8217;environnement dans lequel il a été créé.
+Les données utilisées pour l&#8217;optimisation à l&#8217;exécution (notamment les informations de profilage exploitées par le compilateur JIT) dépendent du JDK, du système d&#8217;exploitation et de l&#8217;architecture matérielle.</p>
+</div>
+<div class="paragraph">
+<p>En conséquence, ces données ne sont pas portables entre environnements différents et peuvent devenir inapplicables ou nécessiter une régénération en cas de changement de configuration (mise à jour du JDK, changement d&#8217;OS ou d&#8217;architecture).</p>
+</div>
+<div class="paragraph">
+<p>Il est donc recommandé de générer et d&#8217;utiliser le cache AOT dans un environnement d&#8217;exécution équivalent à celui de production afin d&#8217;assurer la cohérence des conditions d&#8217;exécution.</p>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+En Java 25, le garbage collector ZGC n&#8217;est pas supporté.
+Il faut attendre Java 26 et la <a href="https://openjdk.org/jeps/516">JEP 516: Ahead-of-Time Object Caching with Any GC</a> afin de pouvoir bénéficier du cache AOT avec ce GC.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="paragraph nav-footer">
+<p></p>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-06-29 11:08:48 +0200
+</div>
+</div>
+</body>
+</html>
