@@ -676,3 +676,11 @@ img, svg, object, embed { max-width: 100%; height: auto; }
   background: transparent !important;
   margin: 0 !important;
 }
+
+.halign-left {
+  text-align: left;
+}
+
+.halign-center {
+  text-align: center;
+}
