@@ -9,7 +9,7 @@ https://codesimcoe.github.io/workshop-jdk21-25/
 
 == License
 
-©2025 - Jean-Michel Doudoux & Clément de Tastes
+©2026 - Jean-Michel Doudoux & Clément de Tastes
 
 License Creative Commons 4.0 +
 CC BY-NC-ND 4.0 Deed +
