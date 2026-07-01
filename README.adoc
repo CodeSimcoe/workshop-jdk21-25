@@ -4,7 +4,7 @@ https://codesimcoe.github.io/workshop-jdk21-25/
 
 == Requis
 
-* JDK 25
+* JDK 25 (HotSpot)
 * Maven 3.9.x
 
 == License
